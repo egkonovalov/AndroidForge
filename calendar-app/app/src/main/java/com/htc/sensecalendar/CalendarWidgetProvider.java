@@ -14,6 +14,7 @@ import java.util.Locale;
 public class CalendarWidgetProvider extends AppWidgetProvider {
  private static final String PREV="com.htc.sensecalendar.PREV", NEXT="com.htc.sensecalendar.NEXT";
  private static final String[] MONTHS={"янв.","февр.","мар.","апр.","мая","июня","июля","авг.","сент.","окт.","нояб.","дек."};
+ private static final String[] SHORT={"ЯНВ.","ФЕВ.","МАР.","АПР.","МАЙ","ИЮН.","ИЮЛ.","АВГ.","СЕН.","ОКТ.","НОЯ.","ДЕК."};
  private static final String[] WEEK={"ВС","ПН","ВТ","СР","ЧТ","ПТ","СБ"};
  private static Calendar shown=Calendar.getInstance();
 
@@ -37,6 +38,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   RemoteViews root=new RemoteViews(c.getPackageName(),R.layout.widget_calendar);
   Calendar now=Calendar.getInstance(), month=(Calendar)shown.clone();month.set(Calendar.DAY_OF_MONTH,1);
   root.setTextViewText(R.id.month_title,MONTHS[month.get(Calendar.MONTH)]+" "+month.get(Calendar.YEAR)+" г.");
+  root.setTextViewText(R.id.tearoff_text,SHORT[now.get(Calendar.MONTH)]+"\\n"+now.get(Calendar.DAY_OF_MONTH));
   root.setOnClickPendingIntent(R.id.prev_button,broadcast(c,PREV,id*2+1));
   root.setOnClickPendingIntent(R.id.next_button,broadcast(c,NEXT,id*2+2));
   RemoteViews grid=new RemoteViews(c.getPackageName(),R.layout.calendar_grid);
