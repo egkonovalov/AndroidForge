@@ -26,7 +26,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
   return PendingIntent.getActivity(c,10000+id,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
  }
  private Bitmap draw(Calendar now,Calendar month){
-  final int W=900,H=1180;Bitmap b=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);Paint p=new Paint(3);
+  final int W=900,H=1300;Bitmap b=Bitmap.createBitmap(360,520,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);c.scale(360f/W,520f/H);Paint p=new Paint(3);
   float hh=168,gt=246,rh=(H-gt-18)/6f,cw=W/7f;
   p.setColor(0xCC111820);c.drawRoundRect(new RectF(3,3,W-3,H-3),20,20,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);p.setColor(0xFF68717B);c.drawRoundRect(new RectF(3,3,W-3,H-3),20,20,p);p.setStyle(Paint.Style.FILL);
   p.setShader(new LinearGradient(0,0,0,hh,new int[]{0xFF777777,0xFF25272A,0xFF101216},null,Shader.TileMode.CLAMP));c.drawRoundRect(new RectF(4,4,W-4,hh),18,18,p);p.setShader(null);
