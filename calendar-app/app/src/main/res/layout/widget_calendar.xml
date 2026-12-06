@@ -3,5 +3,4 @@
 <View android:id="@+id/grid_hit" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#01000000"/>
 <View android:id="@+id/prev_hit" android:layout_width="72dp" android:layout_height="62dp" android:layout_gravity="top|start" android:background="#01000000"/>
 <View android:id="@+id/next_hit" android:layout_width="72dp" android:layout_height="62dp" android:layout_gravity="top|end" android:background="#01000000"/>
-<View android:id="@+id/today_hit" android:layout_width="96dp" android:layout_height="110dp" android:layout_gravity="top|start" android:background="#01000000"/>
 </FrameLayout>
