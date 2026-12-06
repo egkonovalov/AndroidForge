@@ -73,7 +73,8 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 boolean today = inMonth && month.get(Calendar.YEAR) == now.get(Calendar.YEAR)
                         && month.get(Calendar.MONTH) == now.get(Calendar.MONTH) && day == now.get(Calendar.DAY_OF_MONTH);
                 v.setTextColor(cell, today ? Color.WHITE : (inMonth ? 0xFFF4F5F7 : 0xFF92969D));
-                v.setInt(cell, "setBackgroundResource", today ? R.drawable.day_today : R.drawable.day_normal);
+                v.setBoolean(cell, "setTypeface", false);
+                v.setInt(cell, "setBackgroundColor", today ? 0xFF252A31 : 0x040D1622);
                 v.setTextViewTextSize(cell, android.util.TypedValue.COMPLEX_UNIT_SP, 16f);
             }
         }
