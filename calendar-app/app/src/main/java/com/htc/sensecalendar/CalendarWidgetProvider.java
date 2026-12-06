@@ -7,6 +7,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.view.View;
 import android.widget.RemoteViews;
 import java.util.Calendar;
 import java.util.Locale;
@@ -73,7 +74,8 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
                 boolean today = inMonth && month.get(Calendar.YEAR) == now.get(Calendar.YEAR)
                         && month.get(Calendar.MONTH) == now.get(Calendar.MONTH) && day == now.get(Calendar.DAY_OF_MONTH);
                 v.setTextColor(cell, today ? Color.WHITE : (inMonth ? 0xFFF4F5F7 : 0xFF92969D));
-                v.setInt(cell, "setBackgroundColor", today ? 0xFF252A31 : 0x040D1622);
+                int todayOverlay = c.getResources().getIdentifier("today_" + (row + 1) + "_" + col, "id", c.getPackageName());
+                v.setViewVisibility(todayOverlay, today ? View.VISIBLE : View.GONE);
                 v.setTextViewTextSize(cell, android.util.TypedValue.COMPLEX_UNIT_SP, 16f);
             }
         }
