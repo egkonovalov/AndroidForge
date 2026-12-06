@@ -15,9 +15,9 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
     private static final String PREV = "com.htc.sensecalendar.PREV";
     private static final String NEXT = "com.htc.sensecalendar.NEXT";
     private static final String TODAY = "com.htc.sensecalendar.TODAY";
-    private static final String[] MONTHS = {"ЯНВАРЬ","ФЕВРАЛЬ","МАРТ","АПРЕЛЬ","МАЙ","ИЮНЬ","ИЮЛЬ","АВГУСТ","СЕНТЯБРЬ","ОКТЯБРЬ","НОЯБРЬ","ДЕКАБРЬ"};
+    private static final String[] MONTHS = {"янв.","фев.","мар.","апр.","мая","июн.","июл.","авг.","сен.","окт.","ноя.","дек."};
     private static final String[] SHORT = {"ЯНВ","ФЕВ","МАР","АПР","МАЙ","ИЮН","ИЮЛ","АВГ","СЕН","ОКТ","НОЯ","ДЕК"};
-    private static final String[] WEEK = {"ПН","ВТ","СР","ЧТ","ПТ","СБ","ВС"};
+    private static final String[] WEEK = {"SUN","MON","TUE","WED","THU","FRI","SAT"};
     private static Calendar shown = Calendar.getInstance();
 
     @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
@@ -47,28 +47,33 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         month.set(Calendar.DAY_OF_MONTH, 1);
         v.setTextViewText(R.id.tear_day, String.format(Locale.getDefault(), "%02d", now.get(Calendar.DAY_OF_MONTH)));
         v.setTextViewText(R.id.tear_month, SHORT[now.get(Calendar.MONTH)]);
-        v.setTextViewText(R.id.month_title, MONTHS[month.get(Calendar.MONTH)] + " " + month.get(Calendar.YEAR));
+        v.setTextViewText(R.id.month_title, MONTHS[month.get(Calendar.MONTH)] + " " + month.get(Calendar.YEAR) + " г.");
         v.setOnClickPendingIntent(R.id.prev, pending(c, PREV, id * 3 + 1));
         v.setOnClickPendingIntent(R.id.next, pending(c, NEXT, id * 3 + 2));
         v.setOnClickPendingIntent(R.id.tear_day, pending(c, TODAY, id * 3 + 3));
 
-        int offset = (month.get(Calendar.DAY_OF_WEEK) + 5) % 7;
+        int offset = month.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY;
         int days = month.getActualMaximum(Calendar.DAY_OF_MONTH);
+        Calendar previous = (Calendar) month.clone();
+        previous.add(Calendar.MONTH, -1);
+        int previousDays = previous.getActualMaximum(Calendar.DAY_OF_MONTH);
         for (int col = 0; col < 7; col++) {
             int cell = c.getResources().getIdentifier("cell_0_" + col, "id", c.getPackageName());
             v.setTextViewText(cell, WEEK[col]);
-            v.setTextColor(cell, 0xFFBBBBBB);
-            v.setTextViewTextSize(cell, android.util.TypedValue.COMPLEX_UNIT_SP, 11f);
+            v.setTextColor(cell, 0xFFBFC2C7);
+            v.setTextViewTextSize(cell, android.util.TypedValue.COMPLEX_UNIT_SP, 12f);
         }
         for (int row = 0; row < 6; row++) {
             for (int col = 0; col < 7; col++) {
-                int day = row * 7 + col - offset + 1;
+                int index = row * 7 + col;
+                int day = index - offset + 1;
+                boolean inMonth = day >= 1 && day <= days;
+                int shownDay = day < 1 ? previousDays + day : (day > days ? day - days : day);
                 int cell = c.getResources().getIdentifier("cell_" + (row + 1) + "_" + col, "id", c.getPackageName());
-                if (cell == 0) continue;
-                v.setTextViewText(cell, day > 0 && day <= days ? Integer.toString(day) : "");
-                boolean today = day > 0 && day <= days && month.get(Calendar.YEAR) == now.get(Calendar.YEAR)
+                v.setTextViewText(cell, Integer.toString(shownDay));
+                boolean today = inMonth && month.get(Calendar.YEAR) == now.get(Calendar.YEAR)
                         && month.get(Calendar.MONTH) == now.get(Calendar.MONTH) && day == now.get(Calendar.DAY_OF_MONTH);
-                v.setTextColor(cell, today ? Color.WHITE : (col >= 5 ? 0xFFE0A0A0 : 0xFFF2F2F2));
+                v.setTextColor(cell, today ? Color.WHITE : (inMonth ? 0xFFF4F5F7 : 0xFF92969D));
                 v.setInt(cell, "setBackgroundResource", today ? R.drawable.day_today : R.drawable.day_normal);
                 v.setTextViewTextSize(cell, android.util.TypedValue.COMPLEX_UNIT_SP, 14f);
             }
