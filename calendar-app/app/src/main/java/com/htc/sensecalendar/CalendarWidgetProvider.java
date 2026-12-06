@@ -71,7 +71,8 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
    int cell=CELLS[index];
    v.setTextViewText(cell,Integer.toString(day));
    v.setTextColor(cell,today?0xFFFFFFFF:(inMonth?0xFFF4F5F7:0xFF9AA0A8));
-   v.setInt(cell,"setBackgroundResource",today?R.drawable.calendar_cell_today:R.drawable.calendar_cell);
+   // Keep RemoteViews actions limited to documented TextView operations.
+   // setBackgroundResource is not a reliable RemoteViews action on Android launchers.
    v.setOnClickPendingIntent(cell,openCalendar(c,date,id*100+index+1));
   }
   manager.updateAppWidget(id,v);
