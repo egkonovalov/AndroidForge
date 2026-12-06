@@ -45,7 +45,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
         Calendar now = Calendar.getInstance();
         Calendar month = (Calendar) shown.clone();
         month.set(Calendar.DAY_OF_MONTH, 1);
-        v.setTextViewText(R.id.tear_day, String.format(Locale.getDefault(), "%02d", now.get(Calendar.DAY_OF_MONTH)));
+        v.setTextViewText(R.id.tear_day, String.format(Locale.getDefault(), "%d", now.get(Calendar.DAY_OF_MONTH)));
         v.setTextViewText(R.id.tear_month, SHORT[now.get(Calendar.MONTH)]);
         v.setTextViewText(R.id.month_title, MONTHS[month.get(Calendar.MONTH)] + " " + month.get(Calendar.YEAR) + " г.");
         v.setOnClickPendingIntent(R.id.next, pending(c, NEXT, id * 3 + 2));
