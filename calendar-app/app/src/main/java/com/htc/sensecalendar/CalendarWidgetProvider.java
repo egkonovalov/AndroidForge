@@ -17,7 +17,7 @@ public class CalendarWidgetProvider extends AppWidgetProvider {
     private static final String TODAY = "com.htc.sensecalendar.TODAY";
     private static final String[] MONTHS = {"янв.","фев.","мар.","апр.","мая","июн.","июл.","авг.","сен.","окт.","ноя.","дек."};
     private static final String[] SHORT = {"ЯНВ","ФЕВ","МАР","АПР","МАЙ","ИЮН","ИЮЛ","АВГ","СЕН","ОКТ","НОЯ","ДЕК"};
-    private static final String[] WEEK = {"SUN","MON","TUE","WED","THU","FRI","SAT"};
+    private static final String[] WEEK = {"ВС","ПН","ВТ","СР","ЧТ","ПТ","СБ"};
     private static Calendar shown = Calendar.getInstance();
 
     @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
