@@ -1,0 +1,70 @@
+name: Inspect HTC WeatherClock APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: "Direct download URL of the unsigned HTC WeatherClock APK (use a private-safe temporary URL)"
+        required: true
+        type: string
+      expected_sha256:
+        description: "Optional SHA-256 to verify the input APK"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Download source APK
+        env:
+          APK_URL: ${{ inputs.apk_url }}
+          EXPECTED_SHA256: ${{ inputs.expected_sha256 }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --output /tmp/weatherclock.apk "$APK_URL"
+          sha256sum /tmp/weatherclock.apk | tee /tmp/input-sha256.txt
+          if [ -n "$EXPECTED_SHA256" ]; then
+            echo "$EXPECTED_SHA256  /tmp/weatherclock.apk" | sha256sum --check -
+          fi
+          unzip -t /tmp/weatherclock.apk
+
+      - name: Install Apktool
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar \
+            --output /tmp/apktool.jar
+          printf '#!/bin/sh\nexec java -jar /tmp/apktool.jar "$@"\n' | sudo tee /usr/local/bin/apktool >/dev/null
+          sudo chmod +x /usr/local/bin/apktool
+          apktool --version
+
+      - name: Decode APK without rebuilding
+        run: |
+          set -euo pipefail
+          apktool d -f /tmp/weatherclock.apk -o decoded
+          find decoded -type f | sort > decoded-file-list.txt
+          grep -R -n -E 'class Lcom/htc/widget/weatherclock/(openmeteo/CalendarEvents|.*FlipClockTicker|.*WidgetReceiver)|pushCalendar|refreshCalendarSoon|isPlaying|DATE_CHANGED' decoded/smali* > calendar-symbols.txt || true
+          cat /tmp/input-sha256.txt
+          cat calendar-symbols.txt
+
+      - name: Upload decoded sources for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: weatherclock-decoded-smali
+          path: |
+            decoded/smali*/com/htc/widget/weatherclock/
+            calendar-symbols.txt
+            decoded-file-list.txt
+            /tmp/input-sha256.txt
+          if-no-files-found: warn
+          retention-days: 7
