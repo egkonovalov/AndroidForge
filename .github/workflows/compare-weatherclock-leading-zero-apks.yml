@@ -49,53 +49,9 @@ jobs:
           cmp comparison/manifest-with-zero.bin comparison/manifest-without-zero.bin
           echo "Manifest: identical" | tee comparison/summary.txt
           echo "DEX files (with zero):" | tee -a comparison/summary.txt
-          unzip -Z1 with-zero.apk | grep -E '^classes([0-9]+)?[.]dex | sort | tee -a comparison/summary.txt
+          unzip -Z1 with-zero.apk | grep -E '^classes([0-9]+)?[.]dex$' | sort | tee -a comparison/summary.txt
           echo "DEX files (without zero):" | tee -a comparison/summary.txt
-          unzip -Z1 without-zero.apk | grep -E '^classes[0-9]*\\.dex$' | sort | tee -a comparison/summary.txt
-          diff -ru decoded-with-zero/smali decoded-without-zero/smali > comparison/smali-main.diff || test "$?" -eq 1
-          for n in 2 3 4 5 6 7 8 9; do
-            a="decoded-with-zero/smali_classes$n"
-            b="decoded-without-zero/smali_classes$n"
-            if [[ -d "$a" || -d "$b" ]]; then
-              diff -ru "$a" "$b" > "comparison/smali-classes$n.diff" || test "$?" -eq 1
-            fi
-          done
-          echo "Changed Smali files:" | tee -a comparison/summary.txt
-          grep -h '^diff -ru ' comparison/*.diff | tee -a comparison/summary.txt || true
-          echo "Diff line counts:" | tee -a comparison/summary.txt
-          wc -l comparison/*.diff | tee -a comparison/summary.txt
-          echo "Comparison completed. Full diffs are in the uploaded artifact." | tee -a comparison/summary.txt
-
-      - name: Upload comparison report
-        uses: actions/upload-artifact@v4
-        with:
-          name: HTC-WeatherClock-leading-zero-source-comparison
-          path: comparison/
-          retention-days: 14
- | sort | tee -a comparison/summary.txt
-          echo "DEX files (without zero):" | tee -a comparison/summary.txt
-          unzip -Z1 without-zero.apk | grep -E '^classes([0-9]+)?[.]dex | sort | tee -a comparison/summary.txt
-          diff -ru decoded-with-zero/smali decoded-without-zero/smali > comparison/smali-main.diff || test "$?" -eq 1
-          for n in 2 3 4 5 6 7 8 9; do
-            a="decoded-with-zero/smali_classes$n"
-            b="decoded-without-zero/smali_classes$n"
-            if [[ -d "$a" || -d "$b" ]]; then
-              diff -ru "$a" "$b" > "comparison/smali-classes$n.diff" || test "$?" -eq 1
-            fi
-          done
-          echo "Changed Smali files:" | tee -a comparison/summary.txt
-          grep -h '^diff -ru ' comparison/*.diff | tee -a comparison/summary.txt || true
-          echo "Diff line counts:" | tee -a comparison/summary.txt
-          wc -l comparison/*.diff | tee -a comparison/summary.txt
-          echo "Comparison completed. Full diffs are in the uploaded artifact." | tee -a comparison/summary.txt
-
-      - name: Upload comparison report
-        uses: actions/upload-artifact@v4
-        with:
-          name: HTC-WeatherClock-leading-zero-source-comparison
-          path: comparison/
-          retention-days: 14
- | sort | tee -a comparison/summary.txt
+          unzip -Z1 without-zero.apk | grep -E '^classes([0-9]+)?[.]dex$' | sort | tee -a comparison/summary.txt
           diff -ru decoded-with-zero/smali decoded-without-zero/smali > comparison/smali-main.diff || test "$?" -eq 1
           for n in 2 3 4 5 6 7 8 9; do
             a="decoded-with-zero/smali_classes$n"
