@@ -31,11 +31,21 @@ jobs:
           echo "316a2925cc1955e624bc9a3437403a4d91883d05c8014551baa2284c258eb2c0  baseline.apk" | sha256sum -c -
 
       - name: Decode baseline
+        shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y apktool libsmali-java
-          apktool d -f baseline.apk -o decoded
+          echo "Runner diagnostics:"
+          df -h
+          free -h
+          echo "Refreshing apt indexes (12-minute limit)..."
+          timeout --signal=TERM --kill-after=30s 12m sudo apt-get update
+          echo "Installing APK tools (10-minute limit)..."
+          timeout --signal=TERM --kill-after=30s 10m sudo apt-get install -y apktool libsmali-java
+          echo "Decoding baseline APK (20-minute limit)..."
+          timeout --signal=TERM --kill-after=30s 20m apktool d -f baseline.apk -o decoded
+          test -d decoded
+          test -n "$(find decoded -name 'FlipDigits.smali' -print -quit)"
+          echo "Baseline decode completed."
 
       - name: Inspect flip digit update path
         shell: bash
