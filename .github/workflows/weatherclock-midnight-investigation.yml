@@ -15,28 +15,15 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Download baseline APK from shared Google Drive file
         shell: bash
         run: |
           set -euo pipefail
-          FILE_ID="16QSwMyHMZmH8FVJahhC_6YSoyeMeBhyv"
-          URL="https://drive.google.com/uc?export=download&id=${FILE_ID}"
-          curl -L --fail --retry 3 -A "Mozilla/5.0" -c cookies.txt "${URL}" -o response.bin
-          if ! head -c 4 response.bin | grep -q 'PK'; then
-            TOKEN="$(grep -oE 'confirm=[^&"]+' response.bin | head -n1 | cut -d= -f2 || true)"
-            if [ -n "${TOKEN}" ]; then
-              curl -L --fail --retry 3 -A "Mozilla/5.0" -b cookies.txt "https://drive.google.com/uc?export=download&confirm=${TOKEN}&id=${FILE_ID}" -o response.bin
-            fi
-          fi
-          if ! head -c 4 response.bin | grep -q 'PK'; then
-            echo "Google Drive did not return an APK; response is not a ZIP archive."
-            file response.bin || true
-            head -c 500 response.bin || true
-            exit 1
-          fi
-          mv response.bin baseline.apk
+          python3 -m pip install --user --break-system-packages gdown
+          "$HOME/.local/bin/gdown" --fuzzy "https://drive.google.com/file/d/16QSwMyHMZmH8FVJahhC_6YSoyeMeBhyv/view?usp=drivesdk" -O baseline.apk
+          test -s baseline.apk
           echo "Downloaded bytes: $(stat -c%s baseline.apk)"
           echo "SHA256: $(sha256sum baseline.apk | cut -d' ' -f1)"
           EXPECTED="316a2925cc1955e624bc9a3437403a4d91883d05c8014551baa2284c258eb2c0"
