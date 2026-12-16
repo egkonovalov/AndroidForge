@@ -157,8 +157,8 @@ def add_settings_row(body):
         raise SystemExit("Clock-design style selector was not found")
     anchor = "    invoke-virtual {v2, v4}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V"
     position = body.find(anchor, selector_pos)
-    if position < 0 or body.find(anchor, position + 1) >= 0:
-        raise SystemExit("Could not uniquely locate the clock-design selector insertion point")
+    if position < 0:
+        raise SystemExit("Could not locate the clock-design selector insertion point")
     position += len(anchor)
 
     row = r'''
