@@ -39,7 +39,6 @@ jobs:
         run: |
           set -euo pipefail
           apktool d -f baseline.apk -o decoded
-          sed -n '/.method private build()V/,/.end method/p' decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity.smali
           python3 scripts/patch_weatherclock_leading_zero_source.py decoded
 
       - name: Assemble all DEX files
