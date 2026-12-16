@@ -67,6 +67,31 @@ jobs:
           echo "Comparison completed. Full diffs are in the uploaded artifact." | tee -a comparison/summary.txt
           echo "=== FULL SMALI DIFFS ==="
           cat comparison/smali-main.diff comparison/smali-classes2.diff comparison/smali-classes3.diff
+          echo "=== METHOD BODIES: WeatherClock4x2ViewSingle ==="
+          for side in with-zero without-zero; do
+            echo "--- $side ---"
+            sed -n '250,330p' "decoded-$side/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali"
+          done
+          echo "=== METHOD BODIES: FlipAnimV1 ==="
+          for side in with-zero without-zero; do
+            echo "--- $side ---"
+            sed -n '1460,1640p' "decoded-$side/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipAnimV1.smali"
+          done
+          echo "=== METHOD BODIES: FlipAnimV2 ==="
+          for side in with-zero without-zero; do
+            echo "--- $side ---"
+            sed -n '1450,1630p' "decoded-$side/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipAnimV2.smali"
+          done
+          echo "=== METHOD BODIES: FlipClockTicker ==="
+          for side in with-zero without-zero; do
+            echo "--- $side ---"
+            sed -n '760,950p' "decoded-$side/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali"
+          done
+          echo "=== METHOD BODIES: FlipAnimV3 ==="
+          for side in with-zero without-zero; do
+            echo "--- $side ---"
+            sed -n '1680,1770p' "decoded-$side/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipAnimV3.smali"
+          done
 
       - name: Upload comparison report
         uses: actions/upload-artifact@v4
