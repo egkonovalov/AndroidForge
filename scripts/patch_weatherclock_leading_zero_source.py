@@ -148,22 +148,24 @@ settings_rel = "smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSett
 def add_settings_row(body):
     if "Использовать начальный ноль" in body or "ExternalSyntheticLambda31" in body:
         raise SystemExit("Leading-zero settings row already exists")
-    if body.count("return-void") < 1:
-        raise SystemExit("Settings build() has no return")
+    anchor = """    invoke-direct {p0, v4, v5, v7}, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity;->radios([Ljava/lang/String;ILcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$IntChoice;)Landroid/widget/RadioGroup;
+    move-result-object v4
+    invoke-virtual {v2, v4}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V"""
+    if body.count(anchor) != 1:
+        raise SystemExit("Could not uniquely locate the Design of clocks style selector")
     row = r'''
     const-string v0, "\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u044c \u043d\u0430\u0447\u0430\u043b\u044c\u043d\u044b\u0439 \u043d\u043e\u043b\u044c"
     invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->showLeadingZero(Landroid/content/Context;)Z
     move-result v1
-    new-instance v2, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$$ExternalSyntheticLambda31;
-    invoke-direct {v2, p0}, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$$ExternalSyntheticLambda31;-><init>(Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity;)V
+    new-instance v2, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$ExternalSyntheticLambda31;
+    invoke-direct {v2, p0}, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$ExternalSyntheticLambda31;-><init>(Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity;)V
     invoke-direct {p0, v0, v1, v2}, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity;->toggle(Ljava/lang/String;ZLcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$BoolChoice;)Landroid/widget/Switch;
     move-result-object v0
     iget-object v1, p0, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity;->mList:Landroid/widget/LinearLayout;
     invoke-virtual {v1, v0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
 
 '''
-    pos = body.rfind("    return-void")
-    return body[:pos] + row + body[pos:]
+    return body.replace(anchor, anchor + "\n" + row, 1)
 method_edit(settings_rel, ".method private build()V", add_settings_row)
 
 lambda_rel = "smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$$ExternalSyntheticLambda31.smali"
