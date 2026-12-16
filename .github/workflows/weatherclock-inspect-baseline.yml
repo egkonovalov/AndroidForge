@@ -1,0 +1,60 @@
+name: Inspect WeatherClock baseline APK
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/weatherclock-inspect-baseline.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download and verify baseline APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --user --break-system-packages gdown
+          "$HOME/.local/bin/gdown" "16QSwMyHMZmH8FVJahhC_6YSoyeMeBhyv" -O baseline.apk
+          echo "316a2925cc1955e624bc9a3437403a4d91883d05c8014551baa2284c258eb2c0  baseline.apk" | sha256sum -c -
+      - name: Decode APK
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y apktool
+          apktool d -f baseline.apk -o decoded
+      - name: Collect settings and widget implementation
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p inspect
+          cp decoded/AndroidManifest.xml inspect/
+          cp -r decoded/res/xml inspect/res-xml
+          cp -r decoded/res/values inspect/res-values
+          mkdir -p inspect/smali
+          grep -RIlE 'ClockDigitalView|WeatherClock4x2ViewSingle|FlipDigits|SharedPreferences|PreferenceActivity|PreferenceFragment|PreferenceScreen|PreferenceCategory|CheckBoxPreference|SwitchPreference' decoded/smali* > inspect/matches.txt || true
+          while IFS= read -r f; do
+            case "$f" in
+              *ClockDigitalView.smali|*WeatherClock4x2ViewSingle.smali|*FlipDigits.smali|*Preference*.smali|*Settings*.smali|*Config*.smali|*Widget*.smali)
+                mkdir -p "inspect/smali/$(dirname "$f" | sed 's#decoded/##')"
+                cp "$f" "inspect/smali/$(dirname "$f" | sed 's#decoded/##')/"
+                ;;
+            esac
+          done < inspect/matches.txt
+          grep -RInE 'PreferenceActivity|PreferenceFragment|SharedPreferences|PreferenceScreen|CheckBoxPreference|SwitchPreference|WeatherClock4x2ViewSingle|ClockDigitalView|FlipDigits' decoded/AndroidManifest.xml decoded/res/xml decoded/res/values decoded/smali* > inspect/search-index.txt || true
+          zip -qr weatherclock-baseline-inspection.zip inspect
+      - name: Upload inspection bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: weatherclock-baseline-inspection
+          path: weatherclock-baseline-inspection.zip
+          retention-days: 7
