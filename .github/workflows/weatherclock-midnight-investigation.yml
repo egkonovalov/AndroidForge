@@ -1,6 +1,11 @@
 name: WeatherClock midnight refresh investigation
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/weatherclock-midnight-investigation.yml'
   workflow_dispatch:
 
 permissions:
