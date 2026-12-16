@@ -60,8 +60,13 @@ jobs:
           grep -RnlE 'setHourValue|buildTimeViews|displayHour|pushIdle|setHour|digital_hour_(tens|center|units)' decoded --include='*.smali' | sort
           echo "=== FlipClockTicker buildTimeViews implementation ==="
           f=$(find decoded -name 'FlipClockTicker.smali' -print -quit)
+          test -n "$f"
+          line=$(grep -nF '.method private static buildTimeViews(Landroid/content/Context;I)Landroid/widget/RemoteViews;' "$f" | cut -d: -f1 || true)
+          if [[ -z "$line" ]]; then
+            echo "ERROR: buildTimeViews signature not found in $f"
             grep -n '^\.method' "$f"
-          test -n "$line"
+            exit 1
+          fi
           sed -n "${line},$((line+365))p" "$f"
           echo "=== Hour renderer methods ==="
           while IFS= read -r f; do
