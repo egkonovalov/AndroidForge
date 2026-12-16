@@ -68,6 +68,32 @@ jobs:
             grep -nE '^\.method|setHourValue|buildTimeViews|displayHour|pushIdle|setHour|digital_hour_(tens|center|units)' "$f" || true
           done < <(find decoded -type f -name '*FlipAnim*.smali' -o -name '*WeatherClock*View*.smali' | sort)
 
+      - name: Dump complete hour renderer implementations
+        shell: bash
+        run: |
+          set -euo pipefail
+          dump_method() {
+            local file="$1"
+            local signature="$2"
+            echo "===== $file :: $signature ====="
+            awk -v sig="$signature" '
+              index($0, sig) { printing=1 }
+              printing { print }
+              printing && /^\.end method/ { exit }
+            ' "$file"
+          }
+          dump_method decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali '.method private setHourValue(I)V'
+          dump_method decoded/smali/com/htc/widget/weatherclock/view/ClockDigitalView.smali '.method'
+          dump_method decoded/smali/com/htc/widget/weatherclock/view/WeatherClock3x2View.smali '.method'
+          dump_method decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipAnimV1.smali '.method private static pushIdle(Landroid/content/Context;)V'
+          dump_method decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipAnimV1.smali '.method private static setHour(Landroid/widget/RemoteViews;Landroid/content/res/Resources;Ljava/lang/String;I)V'
+          dump_method decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipAnimV2.smali '.method private static pushIdle(Landroid/content/Context;)V'
+          dump_method decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipAnimV2.smali '.method private static setHour(Landroid/widget/RemoteViews;Landroid/content/res/Resources;Ljava/lang/String;I)V'
+          dump_method decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali '.method private static buildTimeViews(Landroid/content/Context;I)Landroid/widget/RemoteViews;'
+          dump_method decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipAnimV3.smali '.method private static displayHour(Ljava/util/Calendar;Z)I'
+          dump_method decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipAnimV3.smali '.method private static hour(I)[I'
+          dump_method decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipAnimV3.smali '.method private static settle(Landroid/content/Context;)V'
+
       - name: Apply global preference and renderer changes
         if: false # temporarily disabled: diagnostic-only run
         run: |
