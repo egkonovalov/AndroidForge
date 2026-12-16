@@ -72,9 +72,9 @@ jobs:
           f=$(find decoded -name 'FlipAnimV3.smali' -print -quit)
           test -n "$f"
           echo "FILE=$f"
-          grep -nE '^\\.method .*settle|^\\.method|setViewVisibility|setImageViewResource|setInt|isPlaying' "$f" || true
-          line=$(grep -nE '^\\.method .*settle' "$f" | head -1 | cut -d: -f1)
-          if [[ -n "$line" ]]; then sed -n "${line},$((line+260))p" "$f"; fi
+          grep -nE '^\.method|settle|setViewVisibility|setImageViewResource|setInt|isPlaying' "$f" || true
+          line=$(grep -n 'settle' "$f" | head -1 | cut -d: -f1 || true)
+          if [[ -n "$line" ]]; then sed -n "${line},$((line+260))p" "$f"; else sed -n '1,900p' "$f"; fi
 
       - name: Apply global preference and renderer changes
         run: |
