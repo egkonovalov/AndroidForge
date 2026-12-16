@@ -73,8 +73,9 @@ jobs:
           test -n "$f"
           echo "FILE=$f"
           grep -nE '^\.method|settle|setViewVisibility|setImageViewResource|setInt|isPlaying' "$f" || true
-          line=$(grep -n 'settle' "$f" | head -1 | cut -d: -f1 || true)
-          if [[ -n "$line" ]]; then sed -n "${line},$((line+260))p" "$f"; else sed -n '1,900p' "$f"; fi
+          line=$(grep -n '^.method private static settle(Landroid/content/Context;)V' "$f" | cut -d: -f1)
+          test -n "$line"
+          sed -n "${line},$((line+180))p" "$f"
 
       - name: Apply global preference and renderer changes
         run: |
