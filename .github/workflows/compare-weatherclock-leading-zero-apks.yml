@@ -65,6 +65,8 @@ jobs:
           echo "Diff line counts:" | tee -a comparison/summary.txt
           wc -l comparison/*.diff | tee -a comparison/summary.txt
           echo "Comparison completed. Full diffs are in the uploaded artifact." | tee -a comparison/summary.txt
+          echo "=== FULL SMALI DIFFS ==="
+          cat comparison/smali-main.diff comparison/smali-classes2.diff comparison/smali-classes3.diff
 
       - name: Upload comparison report
         uses: actions/upload-artifact@v4
