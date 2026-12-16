@@ -286,12 +286,20 @@ insert_after_branch(
 )
 
 # The ticker's independent RemoteViews builder reads the preference directly.
-insert_after_branch(
+def ticker_edit(body):
+    if ".locals 19" not in body:
+        raise SystemExit("FlipClockTicker locals changed; refusing unsafe register edit")
+    branch = "    if-ge v11, v14, :cond_5"
+    if body.count(branch) != 1:
+        raise SystemExit("FlipClockTicker hour branch is not unique")
+    body = body.replace(".locals 19", ".locals 20", 1)
+    snippet = f"    invoke-static {{p0}}, {HELPER}\\n    move-result v19\\n    if-nez v19, :cond_5"
+    return body.replace(branch, branch + "\\n" + snippet, 1)
+
+method_edit(
     "smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali",
     ".method private static buildTimeViews(Landroid/content/Context;I)Landroid/widget/RemoteViews;",
-    "    if-ge v11, v14, :cond_5",
-    f"    invoke-static {{p0}}, {HELPER}\n    move-result v14\n    if-nez v14, :cond_5",
-    "FlipClockTicker",
+    ticker_edit,
 )
 
 # Restore the Russian label that differs in the no-zero source APK.
