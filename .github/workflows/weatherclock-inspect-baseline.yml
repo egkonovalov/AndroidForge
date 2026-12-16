@@ -40,17 +40,8 @@ jobs:
           cp decoded/AndroidManifest.xml inspect/
           cp -r decoded/res/xml inspect/res-xml
           cp -r decoded/res/values inspect/res-values
-          mkdir -p inspect/smali
-          grep -RIlE 'ClockDigitalView|WeatherClock4x2ViewSingle|FlipDigits|SharedPreferences|PreferenceActivity|PreferenceFragment|PreferenceScreen|PreferenceCategory|CheckBoxPreference|SwitchPreference' decoded/smali* > inspect/matches.txt || true
-          while IFS= read -r f; do
-            case "$f" in
-              *ClockDigitalView.smali|*WeatherClock4x2ViewSingle.smali|*FlipDigits.smali|*Preference*.smali|*Settings*.smali|*Config*.smali|*Widget*.smali)
-                mkdir -p "inspect/smali/$(dirname "$f" | sed 's#decoded/##')"
-                cp "$f" "inspect/smali/$(dirname "$f" | sed 's#decoded/##')/"
-                ;;
-            esac
-          done < inspect/matches.txt
-          grep -RInE 'PreferenceActivity|PreferenceFragment|SharedPreferences|PreferenceScreen|CheckBoxPreference|SwitchPreference|WeatherClock4x2ViewSingle|ClockDigitalView|FlipDigits' decoded/AndroidManifest.xml decoded/res/xml decoded/res/values decoded/smali* > inspect/search-index.txt || true
+          cp -r decoded/smali* inspect/
+          grep -RInE 'PreferenceActivity|PreferenceFragment|SharedPreferences|PreferenceScreen|CheckBoxPreference|SwitchPreference|WeatherClock4x2ViewSingle|ClockDigitalView|FlipDigits|WeatherSettingsActivity|SettingsExtras|SettingsReader|show_leading_zero|leading.zero' decoded/AndroidManifest.xml decoded/res/xml decoded/res/values decoded/smali* > inspect/search-index.txt || true
           zip -qr weatherclock-baseline-inspection.zip inspect
       - name: Upload inspection bundle
         uses: actions/upload-artifact@v4
