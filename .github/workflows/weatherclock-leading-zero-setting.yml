@@ -1,0 +1,108 @@
+name: Build HTC WeatherClock leading-zero setting
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/weatherclock-leading-zero-setting.yml'
+      - 'scripts/patch_weatherclock_leading_zero.py'
+      - 'scripts/replace_apk_dex.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download and verify untouched baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --user --break-system-packages gdown
+          "$HOME/.local/bin/gdown" "16QSwMyHMZmH8FVJahhC_6YSoyeMeBhyv" -O baseline.apk
+          echo "316a2925cc1955e624bc9a3437403a4d91883d05c8014551baa2284c258eb2c0  baseline.apk" | sha256sum -c -
+
+      - name: Decode baseline
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y apktool libsmali-java
+          apktool d -f baseline.apk -o decoded
+
+      - name: Apply global preference and renderer changes
+        run: |
+          set -euo pipefail
+          python3 scripts/patch_weatherclock_leading_zero.py decoded
+          for f in \
+            decoded/smali/com/htc/widget/weatherclock/view/ClockDigitalView.smali \
+            decoded/smali/com/htc/widget/weatherclock/view/WeatherClock3x2View.smali \
+            decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali \
+            decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewDual.smali \
+            decoded/smali/com/htc/widget/weatherclock/view/WeatherTransClock4x1ViewSingle.smali \
+            decoded/smali/com/htc/widget/weatherclock/view/WeatherTransClock4x1ViewDual.smali; do
+            grep -q 'FlipStyle;->showLeadingZero(Landroid/content/Context;)Z' "$f"
+          done
+          grep -q 'show_leading_zero' decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali
+          grep -q 'ExternalSyntheticLambda31' decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity.smali
+          grep -q 'FlipAnim;->isPlaying()Z' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali
+
+      - name: Assemble changed DEX files
+        run: |
+          set -euo pipefail
+          smali assemble --api 35 -o classes.dex decoded/smali
+          smali assemble --api 35 -o classes3.dex decoded/smali_classes3
+          test -s classes.dex
+          test -s classes3.dex
+          python3 scripts/replace_apk_dex.py baseline.apk classes.dex stage-classes-dex.apk classes.dex
+          python3 scripts/replace_apk_dex.py stage-classes-dex.apk classes3.dex HTC-WeatherClock-leading-zero-setting-ru-unsigned.apk classes3.dex
+
+      - name: Verify APK integrity and unchanged baseline content
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -t HTC-WeatherClock-leading-zero-setting-ru-unsigned.apk
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+
+          base_path = Path("baseline.apk")
+          out_path = Path("HTC-WeatherClock-leading-zero-setting-ru-unsigned.apk")
+          changed = {"classes.dex", "classes3.dex"}
+
+          def signed(name):
+              upper = name.upper()
+              return upper.startswith("META-INF/") and upper.endswith((".RSA", ".DSA", ".EC", ".SF", "MANIFEST.MF"))
+
+          with zipfile.ZipFile(base_path) as base, zipfile.ZipFile(out_path) as out:
+              expected = {n for n in base.namelist() if not signed(n)}
+              actual = set(out.namelist())
+              if expected != actual:
+                  raise SystemExit(f"Unexpected APK entry changes: missing={expected-actual}, extra={actual-expected}")
+              for name in sorted(expected - changed):
+                  if base.read(name) != out.read(name):
+                      raise SystemExit(f"Unexpected changed APK entry: {name}")
+              if base.read("classes2.dex") != out.read("classes2.dex"):
+                  raise SystemExit("classes2.dex changed unexpectedly")
+              for name in changed:
+                  if not out.read(name).startswith(b"dex\\n"):
+                      raise SystemExit(f"Invalid DEX magic: {name}")
+              if any(signed(n) for n in out.namelist()):
+                  raise SystemExit("Stale APK signature entry remains")
+          print("Verified: only classes.dex and classes3.dex changed; classes2.dex, manifest, and resources are byte-identical.")
+          PY
+          sha256sum HTC-WeatherClock-leading-zero-setting-ru-unsigned.apk
+
+      - name: Upload unsigned APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTC-WeatherClock-leading-zero-setting-ru-unsigned
+          path: HTC-WeatherClock-leading-zero-setting-ru-unsigned.apk
+          retention-days: 14
