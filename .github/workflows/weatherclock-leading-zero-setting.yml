@@ -52,25 +52,21 @@ jobs:
         run: |
           set -euo pipefail
           echo "=== Relevant class files ==="
-          find decoded -type f | grep -E '/([^/]*FlipAnim[^/]*|[^/]*WeatherClock[^/]*View[^/]*|FlipStyle|WeatherSettingsActivity)\\.smali
+          find decoded -type f -name '*FlipAnim*.smali' -print
+          find decoded -type f -name '*WeatherClock*View*.smali' -print
+          find decoded -type f -name 'FlipStyle.smali' -print
+          find decoded -type f -name 'WeatherSettingsActivity.smali' -print
           echo "=== Renderer method index ==="
-          grep -RnlE 'setHourValue|buildTimeViews|displayHour|pushIdle|setHour\\(|getHour|digital_hour_(tens|center|units)' decoded --include='*.smali' | sort
-          for f in $(find decoded -type f | grep -E '/([^/]*FlipAnim[^/]*|[^/]*WeatherClock[^/]*View[^/]*|FlipStyle)\\.smali); do
-            echo "=== FILE $f ==="
-            grep -nE '^\\.method|setHourValue|buildTimeViews|displayHour|pushIdle|setHour\\(|getHour|digital_hour_(tens|center|units)' "$f" || true
-          done
+          grep -RnlE 'setHourValue|buildTimeViews|displayHour|pushIdle|setHour|digital_hour_(tens|center|units)' decoded --include='*.smali' | sort
           echo "=== FlipClockTicker buildTimeViews implementation ==="
           f=$(find decoded -name 'FlipClockTicker.smali' -print -quit)
           line=$(grep -nF '.method private static buildTimeViews(Landroid/content/Context;I)Landroid/widget/RemoteViews;' "$f" | cut -d: -f1)
           test -n "$line"
-          sed -n "${line},$((line+365))p" "$f"
-          echo "=== All relevant class files with complete hour renderer methods ==="
+          sed -n "\${line},$((line+365))p" "$f"
+          echo "=== Hour renderer methods ==="
           while IFS= read -r f; do
-            case "$f" in *FlipAnim*.smali|*WeatherClock*View*.smali)
-              awk '/^\.method /{p=($0 ~ /setHourValue|buildTimeViews|displayHour|pushIdle|setHour\\(/)} p{print} /^\.end method/{if(p){print "";p=0}}' "$f"
-              ;;
-            esac
-          done < <(find decoded -type f -name '*.smali' | sort)
+            grep -nE '^\.method|setHourValue|buildTimeViews|displayHour|pushIdle|setHour|digital_hour_(tens|center|units)' "$f" || true
+          done < <(find decoded -type f -name '*FlipAnim*.smali' -o -name '*WeatherClock*View*.smali' | sort)
 
       - name: Apply global preference and renderer changes
         if: false # temporarily disabled: diagnostic-only run
