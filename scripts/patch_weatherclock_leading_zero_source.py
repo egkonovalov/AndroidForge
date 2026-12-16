@@ -157,8 +157,8 @@ def add_settings_row(body):
     const-string v0, "\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u044c \u043d\u0430\u0447\u0430\u043b\u044c\u043d\u044b\u0439 \u043d\u043e\u043b\u044c"
     invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->showLeadingZero(Landroid/content/Context;)Z
     move-result v1
-    new-instance v2, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$ExternalSyntheticLambda31;
-    invoke-direct {v2, p0}, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$ExternalSyntheticLambda31;-><init>(Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity;)V
+    new-instance v2, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$$ExternalSyntheticLambda31;
+    invoke-direct {v2, p0}, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$$ExternalSyntheticLambda31;-><init>(Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity;)V
     invoke-direct {p0, v0, v1, v2}, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity;->toggle(Ljava/lang/String;ZLcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$BoolChoice;)Landroid/widget/Switch;
     move-result-object v0
     iget-object v1, p0, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity;->mList:Landroid/widget/LinearLayout;
