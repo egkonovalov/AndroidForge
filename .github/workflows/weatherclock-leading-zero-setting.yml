@@ -68,6 +68,13 @@ jobs:
           f=decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali
           line=$(grep -n "^.method private static buildTimeViews" "$f" | cut -d: -f1)
           if [[ -n "$line" ]]; then sed -n "${line},$((line+380))p" "$f"; fi
+          echo "=== FlipAnimV3 class and settle method ==="
+          f=$(find decoded -name 'FlipAnimV3.smali' -print -quit)
+          test -n "$f"
+          echo "FILE=$f"
+          grep -nE '^\\.method .*settle|^\\.method|setViewVisibility|setImageViewResource|setInt|isPlaying' "$f" || true
+          line=$(grep -nE '^\\.method .*settle' "$f" | head -1 | cut -d: -f1)
+          if [[ -n "$line" ]]; then sed -n "${line},$((line+260))p" "$f"; fi
 
       - name: Apply global preference and renderer changes
         run: |
