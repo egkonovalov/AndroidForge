@@ -235,4 +235,60 @@ if new_class.exists():
     raise SystemExit("Synthetic lambda class already exists")
 new_class.write_text(lambda_class, encoding="utf-8")
 
+
+# The animated flip ticker lives in classes2.dex. Its RemoteViews updates pass
+# through FlipDigits.apply(), which otherwise restores the tens view to VISIBLE.
+flip_digits = ROOT / "smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipDigits.smali"
+source = flip_digits.read_text(encoding="utf-8")
+method_anchor = """.method public static apply(Landroid/widget/RemoteViews;Landroid/content/Context;III)V
+    .locals 8
+"""
+method_replacement = """.method public static apply(Landroid/widget/RemoteViews;Landroid/content/Context;III)V
+    .locals 8
+"""
+if source.count(method_anchor) != 1:
+    raise SystemExit("FlipDigits.apply method anchor not unique")
+source = source.replace(
+    """    move-result p4
+
+    .line 17""",
+    """    move-result p4
+    move-object v5, p1
+
+    .line 17""",
+    1,
+)
+guard = r'''
+    # Keep the animated tens digit hidden only when it is the leading zero
+    # and the global preference is disabled. Do not alter the flip algorithm.
+    :goto_4
+    invoke-virtual {v6, p3}, Landroid/content/res/Resources;->getResourceEntryName(I)Ljava/lang/String;
+    move-result-object v1
+    const-string v3, "digital_hour_tens"
+    invoke-virtual {v3, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :leading_zero_guard_done
+    invoke-static {v6, p1, p4}, Lcom/htc/widget/weatherclock/openmeteo/FlipDigits;->digitIndex(Landroid/content/res/Resources;Ljava/lang/String;I)I
+    move-result v7
+    if-nez v7, :leading_zero_guard_done
+    invoke-static {v5}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->showLeadingZero(Landroid/content/Context;)Z
+    move-result v1
+    if-nez v1, :leading_zero_guard_done
+    const/16 v1, 0x8
+    invoke-virtual {p0, p3, v1}, Landroid/widget/RemoteViews;->setViewVisibility(II)V
+    :leading_zero_guard_done
+'''
+# Replace the original :goto_4 label immediately before digitIndex call.
+anchor = """    :goto_4
+
+    invoke-static {v6, p1, p4}, Lcom/htc/widget/weatherclock/openmeteo/FlipDigits;->digitIndex(Landroid/content/res/Resources;Ljava/lang/String;I)I
+"""
+replacement = guard + """
+    invoke-static {v6, p1, p4}, Lcom/htc/widget/weatherclock/openmeteo/FlipDigits;->digitIndex(Landroid/content/res/Resources;Ljava/lang/String;I)I
+"""
+if source.count(anchor) != 1:
+    raise SystemExit("FlipDigits visibility guard anchor not unique")
+source = source.replace(anchor, replacement, 1)
+flip_digits.write_text(source, encoding="utf-8")
+
 print("Patched global leading-zero preference and all digital hour renderers.")
