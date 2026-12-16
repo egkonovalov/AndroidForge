@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/weatherclock-midnight-investigation.yml'
       - 'scripts/patch_weatherclock_midnight.py'
+      - 'scripts/replace_apk_dex.py'
   workflow_dispatch:
 
 permissions:
@@ -47,7 +48,8 @@ jobs:
       - name: Rebuild unsigned APK
         run: |
           set -euo pipefail
-          apktool b decoded -o HTC-WeatherClock-midnight-calendar-refresh-ru-unsigned.apk
+          apktool b decoded --no-res -o smali-only.apk
+          python3 scripts/replace_apk_dex.py baseline.apk smali-only.apk HTC-WeatherClock-midnight-calendar-refresh-ru-unsigned.apk classes2.dex
           unzip -t HTC-WeatherClock-midnight-calendar-refresh-ru-unsigned.apk
           test -s HTC-WeatherClock-midnight-calendar-refresh-ru-unsigned.apk
           sha256sum HTC-WeatherClock-midnight-calendar-refresh-ru-unsigned.apk
