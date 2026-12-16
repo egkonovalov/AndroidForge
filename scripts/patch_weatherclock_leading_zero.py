@@ -240,24 +240,6 @@ new_class.write_text(lambda_class, encoding="utf-8")
 # through FlipDigits.apply(), which otherwise restores the tens view to VISIBLE.
 flip_digits = ROOT / "smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipDigits.smali"
 source = flip_digits.read_text(encoding="utf-8")
-method_anchor = """.method public static apply(Landroid/widget/RemoteViews;Landroid/content/Context;III)V
-    .locals 8
-"""
-method_replacement = """.method public static apply(Landroid/widget/RemoteViews;Landroid/content/Context;III)V
-    .locals 8
-"""
-if source.count(method_anchor) != 1:
-    raise SystemExit("FlipDigits.apply method anchor not unique")
-source = source.replace(
-    """    move-result p4
-
-    .line 17""",
-    """    move-result p4
-    move-object v5, p1
-
-    .line 17""",
-    1,
-)
 # Patch only the exact apply() method body. The earlier whole-file anchor
 # was brittle because apktool's formatting/line directives can vary.
 method_start = source.index(".method public static apply(Landroid/widget/RemoteViews;Landroid/content/Context;III)V");
