@@ -54,6 +54,10 @@ jobs:
           f=decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali
           line=$(grep -n '^.method private setHourValue(I)V' "$f" | cut -d: -f1)
           if [[ -n "$line" ]]; then sed -n "${line},$((line+110))p" "$f"; fi
+          echo "=== FlipClockTicker buildTimeViews ==="
+          f=decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali
+          line=$(grep -n "^.method private static buildTimeViews" "$f" | cut -d: -f1)
+          if [[ -n "$line" ]]; then sed -n "${line},$((line+380))p" "$f"; fi
 
       - name: Apply global preference and renderer changes
         run: |
