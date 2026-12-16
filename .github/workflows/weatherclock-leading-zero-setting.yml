@@ -112,6 +112,17 @@ jobs:
           dump_method decoded/smali/com/htc/widget/weatherclock/view/ClockDigitalView.smali '.method private setHourValue(II)V'
           dump_method decoded/smali/com/htc/widget/weatherclock/view/WeatherClock3x2View.smali '.method private setHourValue(III)V'
           dump_method decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali '.method'
+          echo "=== Exact method signatures for settings and hour views ==="
+          for f in \
+            decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity.smali \
+            decoded/smali/com/htc/widget/weatherclock/view/ClockDigitalView.smali \
+            decoded/smali/com/htc/widget/weatherclock/view/WeatherClock3x2View.smali \
+            decoded/smali/com/htc/widget/weatherclock/view/WeatherTransClock4x1ViewSingle.smali \
+            decoded/smali/com/htc/widget/weatherclock/view/WeatherTransClock4x1ViewDual.smali \
+            decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewDual.smali; do
+            echo "===== METHODS: $f ====="
+            grep -n '^\\.method' "$f"
+          done
 
       - name: Apply global preference and renderer changes
         if: false # temporarily disabled: diagnostic-only run
