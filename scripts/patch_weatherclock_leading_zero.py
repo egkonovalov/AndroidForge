@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Add a global show-leading-zero switch to the HTC WeatherClock baseline."""
+"""Add a global show-leading-zero switch to the HTC WeatherClock baseline.
+
+Renderer patching remains disabled until diagnostics cover every clock mode.
+"""
 from pathlib import Path
 import sys
 
