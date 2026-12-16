@@ -209,7 +209,7 @@ jobs:
           echo '=== SETTINGS METHOD INDEX ==='
           grep -n '^\.method' "$S" || true
           echo '=== BOOLCHOICE AND SWITCH LISTENER METHODS ==='
-          find decoded \( -name '*BoolChoice*.smali' -o -name '*ExternalSyntheticLambda1*.smali' \) | while read f; do echo "--- $f"; grep -n '^\\.method\|invoke-' "$f" | head -n 100; done
+          find decoded \( -name '*BoolChoice*.smali' -o -name '*ExternalSyntheticLambda1*.smali' \) | while read f; do echo "--- $f"; (grep -n '^\ .method\|invoke-' "$f" || true) | head -n 100; done
           echo "=== All settings activity methods ==="
           grep -n '^\.method' "$S"
           echo "=== FlipStyle storage methods ==="
