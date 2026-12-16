@@ -92,7 +92,7 @@ jobs:
               if base.read("classes2.dex") != out.read("classes2.dex"):
                   raise SystemExit("classes2.dex changed unexpectedly")
               for name in changed:
-                  if not out.read(name).startswith(b"dex\\n"):
+                  if not out.read(name).startswith(bytes((100, 101, 120, 10))):
                       raise SystemExit(f"Invalid DEX magic: {name}")
               if any(signed(n) for n in out.namelist()):
                   raise SystemExit("Stale APK signature entry remains")
