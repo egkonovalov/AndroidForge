@@ -244,7 +244,7 @@ jobs:
           echo "=== BoolChoice class ==="
           cat decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity\$BoolChoice.smali
           echo "=== Existing switch calls in settings ==="
-          grep -n -B 5 -A 9 '->toggle(' "$S" || true
+          grep -n -B 5 -A 9 -- '->toggle(' "$S" || true
           echo "=== Hour selection methods ==="
           for spec in \
             'decoded/smali/com/htc/widget/weatherclock/view/ClockDigitalView.smali|.method private setHourValue(IIIZ)V' \
