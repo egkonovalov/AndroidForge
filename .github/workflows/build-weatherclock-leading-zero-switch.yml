@@ -1,0 +1,92 @@
+name: Build HTC WeatherClock leading-zero switch
+
+on:
+  push:
+    branches:
+      - feature/leading-zero-source-rendering
+    paths:
+      - 'scripts/patch_weatherclock_leading_zero_source.py'
+      - '.github/workflows/build-weatherclock-leading-zero-switch.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+
+      - name: Download and verify no-zero source APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 "https://github.com/egkonovalov/AndroidForge/releases/download/compare-no-zero-temp/HTC-WeatherClock-10.10.1059527-android36-v1.2.13-breezy.apk-mod-ru.apk" -o baseline.apk
+          echo "cd1bd905d39f398563e7b3ed30e3d053c568832fa4ef3215c31aeb363f9ac6dd  baseline.apk" | sha256sum -c -
+
+      - name: Install APK and DEX tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y apktool libsmali-java
+
+      - name: Decode and patch source
+        shell: bash
+        run: |
+          set -euo pipefail
+          apktool d -f baseline.apk -o decoded
+          python3 scripts/patch_weatherclock_leading_zero_source.py decoded
+
+      - name: Assemble all DEX files
+        shell: bash
+        run: |
+          set -euo pipefail
+          smali assemble --api 35 -o classes.dex decoded/smali
+          smali assemble --api 35 -o classes2.dex decoded/smali_classes2
+          smali assemble --api 35 -o classes3.dex decoded/smali_classes3
+          test -s classes.dex
+          test -s classes2.dex
+          test -s classes3.dex
+
+      - name: Replace DEX and verify APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/replace_apk_dex.py baseline.apk classes.dex stage-1.apk classes.dex
+          python3 scripts/replace_apk_dex.py stage-1.apk classes2.dex stage-2.apk classes2.dex
+          python3 scripts/replace_apk_dex.py stage-2.apk classes3.dex HTC-WeatherClock-leading-zero-setting-ru-unsigned.apk classes3.dex
+          unzip -t HTC-WeatherClock-leading-zero-setting-ru-unsigned.apk
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          base = Path("baseline.apk")
+          out = Path("HTC-WeatherClock-leading-zero-setting-ru-unsigned.apk")
+          changed = {"classes.dex", "classes2.dex", "classes3.dex"}
+          def signed(n):
+              u = n.upper()
+              return u.startswith("META-INF/") and u.endswith((".RSA", ".DSA", ".EC", ".SF", "MANIFEST.MF"))
+          with zipfile.ZipFile(base) as a, zipfile.ZipFile(out) as b:
+              expected = {n for n in a.namelist() if not signed(n)}
+              actual = set(b.namelist())
+              if expected != actual:
+                  raise SystemExit(f"APK entry mismatch: missing={expected-actual}, extra={actual-expected}")
+              for n in expected - changed:
+                  if a.read(n) != b.read(n):
+                      raise SystemExit(f"Unexpected non-DEX change: {n}")
+              for n in changed:
+                  if not b.read(n).startswith(b"dex\n"):
+                      raise SystemExit(f"Invalid DEX: {n}")
+          print("Verified: only the three DEX files changed; resources and manifest remain unchanged.")
+          PY
+          sha256sum HTC-WeatherClock-leading-zero-setting-ru-unsigned.apk
+
+      - name: Upload unsigned APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTC-WeatherClock-leading-zero-setting-ru-unsigned
+          path: HTC-WeatherClock-leading-zero-setting-ru-unsigned.apk
+          retention-days: 14
