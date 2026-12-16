@@ -100,3 +100,5 @@ jobs:
 # Rebuild with corrected Design section toggle placement.
 
 # Rebuild after correcting the settings-row insertion anchor.
+
+# Trigger after narrowing the insertion anchor to the clock-design section.
