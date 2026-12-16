@@ -48,8 +48,9 @@ jobs:
       - name: Rebuild unsigned APK
         run: |
           set -euo pipefail
-          apktool b decoded --no-res -o smali-only.apk
-          python3 scripts/replace_apk_dex.py baseline.apk smali-only.apk HTC-WeatherClock-midnight-calendar-refresh-ru-unsigned.apk classes2.dex
+          sudo apt-get install -y libsmali-java
+          smali assemble --api 35 -o classes2.dex decoded/smali_classes2
+          python3 scripts/replace_apk_dex.py baseline.apk classes2.dex HTC-WeatherClock-midnight-calendar-refresh-ru-unsigned.apk classes2.dex
           unzip -t HTC-WeatherClock-midnight-calendar-refresh-ru-unsigned.apk
           test -s HTC-WeatherClock-midnight-calendar-refresh-ru-unsigned.apk
           sha256sum HTC-WeatherClock-midnight-calendar-refresh-ru-unsigned.apk
