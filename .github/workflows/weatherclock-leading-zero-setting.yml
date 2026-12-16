@@ -37,6 +37,24 @@ jobs:
           sudo apt-get install -y apktool libsmali-java
           apktool d -f baseline.apk -o decoded
 
+      - name: Inspect flip digit update path
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "=== FlipDigits class locations ==="
+          find decoded -name 'FlipDigits.smali' -o -name 'FlipClockTicker*.smali'
+          for f in $(find decoded -name 'FlipDigits.smali' -o -name 'FlipClockTicker*.smali'); do
+            echo "=== $f ==="
+            grep -nE '^\.method|setViewVisibility|setInt|setImageViewResource|digital_hour_tens|digital_hour_center|isPlaying|apply\(' "$f" || true
+            if [[ "$f" == *FlipDigits.smali ]]; then
+              sed -n '1,300p' "$f"
+            fi
+          done
+          echo "=== WeatherClock4x2ViewSingle setHourValue ==="
+          f=decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali
+          line=$(grep -n '^.method private setHourValue(I)V' "$f" | cut -d: -f1)
+          if [[ -n "$line" ]]; then sed -n "${line},$((line+110))p" "$f"; fi
+
       - name: Apply global preference and renderer changes
         run: |
           set -euo pipefail
