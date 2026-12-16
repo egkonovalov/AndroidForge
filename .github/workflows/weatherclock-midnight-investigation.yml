@@ -1,4 +1,4 @@
-name: WeatherClock midnight refresh investigation
+name: WeatherClock midnight refresh patch and build
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - '.github/workflows/weatherclock-midnight-investigation.yml'
+      - 'scripts/patch_weatherclock_midnight.py'
   workflow_dispatch:
 
 permissions:
@@ -13,37 +14,46 @@ permissions:
   actions: read
 
 jobs:
-  inspect:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
-      - name: Download baseline APK from shared Google Drive file
+      - name: Checkout patch script
+        uses: actions/checkout@v4
+      - name: Download and verify baseline APK
         shell: bash
         run: |
           set -euo pipefail
           python3 -m pip install --user --break-system-packages gdown
           "$HOME/.local/bin/gdown" "16QSwMyHMZmH8FVJahhC_6YSoyeMeBhyv" -O baseline.apk
           test -s baseline.apk
-          echo "Downloaded bytes: $(stat -c%s baseline.apk)"
-          echo "SHA256: $(sha256sum baseline.apk | cut -d' ' -f1)"
           EXPECTED="316a2925cc1955e624bc9a3437403a4d91883d05c8014551baa2284c258eb2c0"
           ACTUAL="$(sha256sum baseline.apk | cut -d' ' -f1)"
+          echo "Baseline SHA256: ${ACTUAL}"
           test "${ACTUAL}" = "${EXPECTED}"
-      - name: Decode APK and collect relevant smali
-        shell: bash
+      - name: Decode baseline APK
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y apktool
           apktool d -f baseline.apk -o decoded
-          mkdir -p inspection
-          find decoded -type f \( -name '*FlipClockTicker*.smali' -o -name '*CalendarEvents*.smali' -o -name '*FlipAnim*.smali' -o -name '*WidgetReceiver*.smali' -o -name '*WidgetJobService*.smali' \) -print -exec cp --parents {} inspection/ \;
-          grep -R -n -E 'isPlaying|refreshCalendarSoon|pushCalendar|sNeedsCatchup|sCatchingUp|DATE_CHANGED|onReceive|onHandleMessage' decoded --include='*.smali' > inspection/call-sites.txt || true
-          cp baseline.apk inspection/
-          tar -czf weatherclock-inspection.tar.gz inspection
-      - name: Upload decoded inspection
+      - name: Apply queued calendar refresh patch
+        run: |
+          set -euo pipefail
+          python3 scripts/patch_weatherclock_midnight.py decoded
+          grep -q 'sCalendarPending' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali
+          grep -q 'postDelayed(Ljava/lang/Runnable;J)Z' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker\$2.smali
+          grep -q 'FlipAnim;->isPlaying()Z' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker\$2.smali
+      - name: Rebuild unsigned APK
+        run: |
+          set -euo pipefail
+          apktool b decoded -o HTC-WeatherClock-midnight-calendar-refresh-ru-unsigned.apk
+          unzip -t HTC-WeatherClock-midnight-calendar-refresh-ru-unsigned.apk
+          test -s HTC-WeatherClock-midnight-calendar-refresh-ru-unsigned.apk
+          sha256sum HTC-WeatherClock-midnight-calendar-refresh-ru-unsigned.apk
+      - name: Upload unsigned APK
         uses: actions/upload-artifact@v4
         with:
-          name: weatherclock-smali-inspection
-          path: weatherclock-inspection.tar.gz
-          retention-days: 7
+          name: HTC-WeatherClock-midnight-calendar-refresh-ru-unsigned
+          path: HTC-WeatherClock-midnight-calendar-refresh-ru-unsigned.apk
+          retention-days: 14
