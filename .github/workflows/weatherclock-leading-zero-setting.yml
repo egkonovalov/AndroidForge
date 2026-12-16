@@ -201,12 +201,15 @@ jobs:
             sed -n "${line},/^\.end method/p" "$file"
           }
           S=decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity.smali
-          F=decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali
+          F=$(find decoded -name FlipStyle.smali | head -n1)
           T=decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali
           D=decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipDigits.smali
           dump_method "$S" '.method private build()V'
           dump_method "$S" '.method private toggle(Ljava/lang/String;ZLcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$BoolChoice;)Landroid/widget/Switch;'
-          dump_method "$S" '.method synthetic lambda$toggle$30(Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$BoolChoice;Landroid/widget/CompoundButton;Z)V'
+          echo '=== SETTINGS METHOD INDEX ==='
+          grep -n '^\\.method' "$S" || true
+          echo '=== BOOLCHOICE AND SWITCH LISTENER METHODS ==='
+          find decoded \( -name '*BoolChoice*.smali' -o -name '*ExternalSyntheticLambda1*.smali' \) | while read f; do echo "--- $f"; grep -n '^\\.method\|invoke-' "$f" | head -n 100; done
           echo "=== All settings activity methods ==="
           grep -n '^\.method' "$S"
           echo "=== FlipStyle storage methods ==="
@@ -214,7 +217,8 @@ jobs:
           dump_method "$F" '.method public static set(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;'
           echo "=== FlipClockTicker preference-backed method signatures ==="
           grep -n '^\.method' "$T"
-          dump_method "$T" '.method private static'
+          echo "=== FlipClockTicker method index ==="
+          grep -n '^\\.method' "$T" | head -n 140
           echo "=== FlipDigits apply selection ==="
           dump_method "$D" '.method public static apply(Landroid/widget/RemoteViews;Landroid/content/Context;III)V'
           echo "=== All pref key literals in ticker ==="
