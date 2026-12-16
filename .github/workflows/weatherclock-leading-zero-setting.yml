@@ -47,43 +47,30 @@ jobs:
           test -n "$(find decoded -name 'FlipDigits.smali' -print -quit)"
           echo "Baseline decode completed."
 
-      - name: Inspect flip digit update path
+      - name: Inspect complete hour rendering paths
         shell: bash
         run: |
           set -euo pipefail
-          echo "=== FlipDigits class locations ==="
-          find decoded -name 'FlipDigits.smali' -o -name 'FlipClockTicker*.smali'
-          for f in $(find decoded -name 'FlipDigits.smali' -o -name 'FlipClockTicker*.smali'); do
-            echo "=== $f ==="
-            grep -nE '^\.method|setViewVisibility|setInt|setImageViewResource|digital_hour_tens|digital_hour_center|isPlaying|apply\(' "$f" || true
-            if [[ "$f" == *FlipDigits.smali ]]; then
-              sed -n '1,300p' "$f"
-            fi
+          echo "=== Relevant class files ==="
+          find decoded -type f \\( -name '*FlipAnim*.smali' -o -name '*WeatherClock*View*.smali' -o -name 'FlipStyle.smali' -o -name 'WeatherSettingsActivity.smali' \\) | sort
+          echo "=== Renderer method index ==="
+          grep -RnlE 'setHourValue|buildTimeViews|displayHour|pushIdle|setHour\\(|getHour|digital_hour_(tens|center|units)' decoded --include='*.smali' | sort
+          for f in $(find decoded -type f \\( -name '*FlipAnim*.smali' -o -name '*WeatherClock*View*.smali' -o -name 'FlipStyle.smali' \\) | sort); do
+            echo "=== FILE $f ==="
+            grep -nE '^\\.method|setHourValue|buildTimeViews|displayHour|pushIdle|setHour\\(|getHour|digital_hour_(tens|center|units)' "$f" || true
           done
-          echo "=== WeatherClock4x2ViewSingle setHourValue ==="
-          f=decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali
-          line=$(grep -n '^.method private setHourValue(I)V' "$f" | cut -d: -f1)
-          if [[ -n "$line" ]]; then sed -n "${line},$((line+110))p" "$f"; fi
-          echo "=== FlipClockTicker buildTimeViews full method ==="
-          f=decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali
-          line=$(grep -n "^.method private static buildTimeViews" "$f" | cut -d: -f1)
-          if [[ -n "$line" ]]; then sed -n "${line},$((line+365))p" "$f"; fi
-          for cls in FlipAnimV1 FlipAnimV2; do
-            f=$(find decoded -name "${cls}.smali" -print -quit)
-            echo "=== ${f}: setHour and pushIdle ==="
-            grep -nE '^\.method.*(setHour|pushIdle)' "$f" || true
-            for m in setHour pushIdle; do
-              line=$(grep -n "^.method .* ${m}(" "$f" | head -1 | cut -d: -f1)
-              if [[ -n "$line" ]]; then sed -n "${line},$((line+120))p" "$f"; fi
-            done
-          done
-          echo "=== FlipAnimV3 displayHour/hour/settle full methods ==="
-          f=$(find decoded -name 'FlipAnimV3.smali' -print -quit)
-          test -n "$f"
-          for sig in 'displayHour(Ljava/util/Calendar;Z)I' 'hour(I)[I' 'settle(Landroid/content/Context;)V' 'views(Landroid/content/Context;)Landroid/widget/RemoteViews;'; do
-            line=$(grep -nF ".method private static ${sig}" "$f" | head -1 | cut -d: -f1)
-            if [[ -n "$line" ]]; then sed -n "${line},$((line+145))p" "$f"; fi
-          done
+          echo "=== FlipClockTicker buildTimeViews implementation ==="
+          f=$(find decoded -name 'FlipClockTicker.smali' -print -quit)
+          line=$(grep -nF '.method private static buildTimeViews(Landroid/content/Context;I)Landroid/widget/RemoteViews;' "$f" | cut -d: -f1)
+          test -n "$line"
+          sed -n "${line},$((line+365))p" "$f"
+          echo "=== All relevant class files with complete hour renderer methods ==="
+          while IFS= read -r f; do
+            case "$f" in *FlipAnim*.smali|*WeatherClock*View*.smali)
+              awk '/^\.method /{p=($0 ~ /setHourValue|buildTimeViews|displayHour|pushIdle|setHour\\(/)} p{print} /^\.end method/{if(p){print "";p=0}}' "$f"
+              ;;
+            esac
+          done < <(find decoded -type f -name '*.smali' | sort)
 
       - name: Apply global preference and renderer changes
         if: false # temporarily disabled: diagnostic-only run
