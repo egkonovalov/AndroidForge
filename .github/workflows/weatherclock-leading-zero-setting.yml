@@ -251,10 +251,14 @@ jobs:
             'decoded/smali/com/htc/widget/weatherclock/view/WeatherClock3x2View.smali|.method private setHourValue(III)V' \
             'decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali|.method private setHourValue(I)V' \
             'decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewDual.smali|.method private setHourValue(IIII)V' \
-            'decoded/smali/com/htc/widget/weatherclock/view/WeatherTransClock4x1ViewSingle.smali|.method private setHourValue(I)V' \
-            'decoded/smali/com/htc/widget/weatherclock/view/WeatherTransClock4x1ViewDual.smali|.method private setHourValue(II)V'; do
+            'decoded/smali/com/htc/widget/weatherclock/view/WeatherTransClock4x1ViewSingle.smali|.method private setHourValue(III)V' \
+            'decoded/smali/com/htc/widget/weatherclock/view/WeatherTransClock4x1ViewDual.smali|.method private setHourValue(III)V'; do
             file="${spec%%|*}"; sig="${spec#*|}"; dump_method "$file" "$sig"
           done
+          echo "=== FlipDigits hide method (pre-render digit clearing) ==="
+          dump_method decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipDigits.smali '.method static hide(Landroid/widget/RemoteViews;III)V'
+          echo "=== FlipClockTicker full RemoteViews construction ==="
+          dump_method decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali '.method private static buildTimeViews(Landroid/content/Context;I)Landroid/widget/RemoteViews;'
           echo "=== V1/V2 exact setHour methods ==="
           for f in decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipAnimV1.smali decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipAnimV2.smali; do
             dump_method "$f" '.method private static setHour(Landroid/widget/RemoteViews;Landroid/content/res/Resources;Ljava/lang/String;I)V'
