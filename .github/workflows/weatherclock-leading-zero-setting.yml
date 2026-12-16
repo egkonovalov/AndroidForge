@@ -230,7 +230,7 @@ jobs:
           set -euo pipefail
           dump_method() {
             local file="$1" sig="$2" line
-            line=$(grep -nF "$sig" "$file" | head -n1 | cut -d: -f1)
+            line=$(grep -nF "$sig" "$file" | head -n1 | cut -d: -f1 || true)
             if [[ -z "$line" ]]; then echo "MISSING: $file :: $sig"; return 0; fi
             echo "===== $file :: $sig ====="
             sed -n "${line},/^\.end method/p" "$file"
