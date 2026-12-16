@@ -217,7 +217,7 @@ old = r'''    invoke-virtual {v2, v4}, Landroid/widget/LinearLayout;->addView(La
     .line 147'''
 new = r'''    invoke-virtual {v2, v4}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
 
-    const-string v4, "\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0442\u044c \u043d\u0430\u0447\u0430\u043b\u044c\u043d\u044b\u0439 \u043d\u043e\u043b\u044c"
+    const-string v4, "\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u044c \u043d\u0430\u0447\u0430\u043b\u044c\u043d\u044b\u0439 \u043d\u043e\u043b\u044c"
     invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->showLeadingZero(Landroid/content/Context;)Z
     move-result v5
     new-instance v7, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$$ExternalSyntheticLambda31;
