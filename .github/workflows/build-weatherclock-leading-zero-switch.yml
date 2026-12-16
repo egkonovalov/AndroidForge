@@ -90,3 +90,5 @@ jobs:
           name: HTC-WeatherClock-leading-zero-setting-ru-unsigned
           path: HTC-WeatherClock-leading-zero-setting-ru-unsigned.apk
           retention-days: 14
+
+# Rebuild after ticker register correction.
