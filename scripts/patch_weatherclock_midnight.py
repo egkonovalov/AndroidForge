@@ -65,45 +65,6 @@ new_method = """.method private static declared-synchronized refreshCalendarSoon
 .end method"""
 s = s[:start] + new_method + s[end:]
 
-old_schedule = """    sget-boolean v0, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sCatchingUp:Z
-
-    if-nez v0, :cond_4
-
-    sget-boolean v0, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sNeedsCatchup:Z
-
-    if-nez v0, :cond_4
-
-    invoke-static {}, Lcom/htc/widget/weatherclock/openmeteo/FlipAnim;->isPlaying()Z
-
-    move-result v0
-
-    if-nez v0, :cond_4
-
-    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->isInteractive(Landroid/content/Context;)Z
-
-    move-result v0
-
-    if-eqz v0, :cond_4
-
-    .line 90
-    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->refreshCalendarSoon(Landroid/content/Context;)V
-
-    .line 92
-    :cond_4"""
-new_schedule = """    sget-boolean v0, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sCalendarPending:Z
-    if-eqz v0, :cond_4
-
-    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->isInteractive(Landroid/content/Context;)Z
-    move-result v0
-    if-eqz v0, :cond_4
-
-    .line 90
-    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->refreshCalendarSoon(Landroid/content/Context;)V
-
-    .line 92
-    :cond_4"""
-s = replace_once(s, old_schedule, new_schedule, "schedule calendar gate")
-
 old_guard = """    if-eqz p0, :cond_5
 
     invoke-static {}, Lcom/htc/widget/weatherclock/openmeteo/FlipAnim;->isPlaying()Z
