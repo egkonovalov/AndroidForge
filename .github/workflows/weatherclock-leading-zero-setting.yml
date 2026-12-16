@@ -81,7 +81,7 @@ jobs:
           f=$(find decoded -name 'FlipAnimV3.smali' -print -quit)
           test -n "$f"
           for sig in 'displayHour(Ljava/util/Calendar;Z)I' 'hour(I)[I' 'settle(Landroid/content/Context;)V' 'views(Landroid/content/Context;)Landroid/widget/RemoteViews;'; do
-            line=$(grep -n "^.method .* ${sig}$" "$f" | head -1 | cut -d: -f1)
+            line=$(grep -nF ".method private static ${sig}" "$f" | head -1 | cut -d: -f1)
             if [[ -n "$line" ]]; then sed -n "${line},$((line+145))p" "$f"; fi
           done
 
