@@ -2,6 +2,11 @@ name: Compare HTC WeatherClock APKs (leading zero)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/leading-zero-source-rendering
+    paths:
+      - '.github/workflows/compare-weatherclock-leading-zero-apks.yml'
 
 permissions:
   contents: read
