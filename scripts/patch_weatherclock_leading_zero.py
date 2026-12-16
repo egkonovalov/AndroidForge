@@ -369,18 +369,15 @@ patch_after_once(
 patch_after_once(
     "smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipAnimV3.smali",
     ".method private static settle(Landroid/content/Context;)V",
-    """    .line 755
-    sget-object v0, Lcom/htc/widget/weatherclock/openmeteo/FlipAnimV3;->sIconHandover:Lcom/htc/widget/weatherclock/openmeteo/IconFx$Handover;""",
-    """    .line 755
-    invoke-static {p0}, Ljava/util/Calendar;->getInstance()Ljava/util/Calendar;
-    move-result-object v3
+    """    sget-object v0, Lcom/htc/widget/weatherclock/openmeteo/FlipAnimV3;->sIconHandover:Lcom/htc/widget/weatherclock/openmeteo/IconFx$Handover;""",
+    """    invoke-static {}, Ljava/util/Calendar;->getInstance()Ljava/util/Calendar;
+    move-result-object v5
     invoke-static {p0}, Landroid/text/format/DateFormat;->is24HourFormat(Landroid/content/Context;)Z
-    move-result v4
-    invoke-static {v3, v4}, Lcom/htc/widget/weatherclock/openmeteo/FlipAnimV3;->displayHour(Ljava/util/Calendar;Z)I
-    move-result v3
-    invoke-static {v2, p0, v3}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyLeadingZero(Landroid/widget/RemoteViews;Landroid/content/Context;I)V
+    move-result v6
+    invoke-static {v5, v6}, Lcom/htc/widget/weatherclock/openmeteo/FlipAnimV3;->displayHour(Ljava/util/Calendar;Z)I
+    move-result v5
+    invoke-static {v2, p0, v5}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyLeadingZero(Landroid/widget/RemoteViews;Landroid/content/Context;I)V
 
-    .line 755
     sget-object v0, Lcom/htc/widget/weatherclock/openmeteo/FlipAnimV3;->sIconHandover:Lcom/htc/widget/weatherclock/openmeteo/IconFx$Handover;""",
     "FlipAnimV3 settle",
 )
