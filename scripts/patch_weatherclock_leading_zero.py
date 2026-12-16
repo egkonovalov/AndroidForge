@@ -36,6 +36,47 @@ helper = r'''
     return v0
 .end method
 
+.method public static applyLeadingZero(Landroid/widget/RemoteViews;Landroid/content/Context;I)V
+    .locals 5
+
+    if-eqz p0, :done
+    if-eqz p1, :done
+    const/16 v0, 0xa
+    if-ge p2, v0, :done
+    invoke-static {p1}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->showLeadingZero(Landroid/content/Context;)Z
+    move-result v0
+    if-nez v0, :done
+
+    invoke-virtual {p1}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+    move-result-object v1
+    invoke-virtual {p1}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    move-result-object v2
+    const-string v3, "id"
+    const/16 v4, 0x8
+
+    const-string v0, "digital_hour_tens"
+    invoke-virtual {v1, v0, v3, v2}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v0
+    if-eqz v0, :hide_b
+    invoke-virtual {p0, v0, v4}, Landroid/widget/RemoteViews;->setViewVisibility(II)V
+
+    :hide_b
+    const-string v0, "digital_hour_tens_b"
+    invoke-virtual {v1, v0, v3, v2}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v0
+    if-eqz v0, :hide_flip
+    invoke-virtual {p0, v0, v4}, Landroid/widget/RemoteViews;->setViewVisibility(II)V
+
+    :hide_flip
+    const-string v0, "digital_hour_tens_flip"
+    invoke-virtual {v1, v0, v3, v2}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v0
+    if-eqz v0, :done
+    invoke-virtual {p0, v0, v4}, Landroid/widget/RemoteViews;->setViewVisibility(II)V
+    :done
+    return-void
+.end method
+
 .method public static setLeadingZero(Landroid/content/Context;Z)V
     .locals 2
 
@@ -282,5 +323,65 @@ if method.count(final_anchor) != 1:
 method = method.replace(final_anchor, final_guard, 1)
 source = source[:method_start] + method + source[method_end:]
 flip_digits.write_text(source, encoding="utf-8")
+
+# Re-apply the preference only after the animation engine has rendered its final idle frame.
+# FlipDigits.apply() alone is insufficient: V1/V2 pushIdle() calls setHour() again after a flip.
+def patch_after_once(rel, method_sig, old, new, label):
+    path = ROOT / rel
+    source = path.read_text(encoding="utf-8")
+    start = source.index(method_sig)
+    end = source.index(".end method", start)
+    method = source[start:end]
+    count = method.count(old)
+    if count != 1:
+        raise SystemExit(f"{label}: expected one final-idle anchor, found {count}")
+    method = method.replace(old, new, 1)
+    path.write_text(source[:start] + method + source[end:], encoding="utf-8")
+
+patch_after_once(
+    "smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipAnimV1.smali",
+    ".method private static pushIdle(Landroid/content/Context;)V",
+    """    invoke-static {v0, v1, v2, v3}, Lcom/htc/widget/weatherclock/openmeteo/FlipAnimV1;->setHour(Landroid/widget/RemoteViews;Landroid/content/res/Resources;Ljava/lang/String;I)V
+
+    .line 157""",
+    """    invoke-static {v0, v1, v2, v3}, Lcom/htc/widget/weatherclock/openmeteo/FlipAnimV1;->setHour(Landroid/widget/RemoteViews;Landroid/content/res/Resources;Ljava/lang/String;I)V
+    invoke-static {v0, p0, v3}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyLeadingZero(Landroid/widget/RemoteViews;Landroid/content/Context;I)V
+
+    .line 157""",
+    "FlipAnimV1 pushIdle",
+)
+
+patch_after_once(
+    "smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipAnimV2.smali",
+    ".method private static pushIdle(Landroid/content/Context;)V",
+    """    invoke-static {v0, v1, v2, v3}, Lcom/htc/widget/weatherclock/openmeteo/FlipAnimV2;->setHour(Landroid/widget/RemoteViews;Landroid/content/res/Resources;Ljava/lang/String;I)V
+
+    .line 148""",
+    """    invoke-static {v0, v1, v2, v3}, Lcom/htc/widget/weatherclock/openmeteo/FlipAnimV2;->setHour(Landroid/widget/RemoteViews;Landroid/content/res/Resources;Ljava/lang/String;I)V
+    invoke-static {v0, p0, v3}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyLeadingZero(Landroid/widget/RemoteViews;Landroid/content/Context;I)V
+
+    .line 148""",
+    "FlipAnimV2 pushIdle",
+)
+
+# V3's default HTC animation settles through its own RemoteViews path.
+patch_after_once(
+    "smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipAnimV3.smali",
+    ".method private static settle(Landroid/content/Context;)V",
+    """    .line 755
+    sget-object v0, Lcom/htc/widget/weatherclock/openmeteo/FlipAnimV3;->sIconHandover:Lcom/htc/widget/weatherclock/openmeteo/IconFx$Handover;""",
+    """    .line 755
+    invoke-static {p0}, Ljava/util/Calendar;->getInstance()Ljava/util/Calendar;
+    move-result-object v3
+    invoke-static {p0}, Landroid/text/format/DateFormat;->is24HourFormat(Landroid/content/Context;)Z
+    move-result v4
+    invoke-static {v3, v4}, Lcom/htc/widget/weatherclock/openmeteo/FlipAnimV3;->displayHour(Ljava/util/Calendar;Z)I
+    move-result v3
+    invoke-static {v2, p0, v3}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyLeadingZero(Landroid/widget/RemoteViews;Landroid/content/Context;I)V
+
+    .line 755
+    sget-object v0, Lcom/htc/widget/weatherclock/openmeteo/FlipAnimV3;->sIconHandover:Lcom/htc/widget/weatherclock/openmeteo/IconFx$Handover;""",
+    "FlipAnimV3 settle",
+)
 
 print("Patched global leading-zero preference and all digital hour renderers.")
