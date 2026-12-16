@@ -274,7 +274,6 @@ jobs:
           grep -RniE 'getSharedPreferences|getBoolean|putBoolean|show_leading_zero|anim_style|flip_clock_setup' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo --include='*.smali' | head -n 240 || true
 
       - name: Inspect renderer call graph and animation digit preparation
-        if: false # diagnostic-only: no APK modifications
         shell: bash
         run: |
           set -euo pipefail
