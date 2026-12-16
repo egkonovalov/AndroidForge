@@ -207,7 +207,7 @@ jobs:
           dump_method "$S" '.method private build()V'
           dump_method "$S" '.method private toggle(Ljava/lang/String;ZLcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$BoolChoice;)Landroid/widget/Switch;'
           echo '=== SETTINGS METHOD INDEX ==='
-          grep -n '^\\.method' "$S" || true
+          grep -n '^\.method' "$S" || true
           echo '=== BOOLCHOICE AND SWITCH LISTENER METHODS ==='
           find decoded \( -name '*BoolChoice*.smali' -o -name '*ExternalSyntheticLambda1*.smali' \) | while read f; do echo "--- $f"; grep -n '^\\.method\|invoke-' "$f" | head -n 100; done
           echo "=== All settings activity methods ==="
@@ -218,7 +218,7 @@ jobs:
           echo "=== FlipClockTicker preference-backed method signatures ==="
           grep -n '^\.method' "$T"
           echo "=== FlipClockTicker method index ==="
-          grep -n '^\\.method' "$T" | head -n 140
+          grep -n '^\.method' "$T" | head -n 140
           echo "=== FlipDigits apply selection ==="
           dump_method "$D" '.method public static apply(Landroid/widget/RemoteViews;Landroid/content/Context;III)V'
           echo "=== All pref key literals in ticker ==="
