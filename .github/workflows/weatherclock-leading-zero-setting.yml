@@ -104,6 +104,14 @@ jobs:
           dump_method decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipAnimV3.smali '.method private static prepare(Landroid/content/Context;)V'
           dump_method decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipAnimV3.smali '.method private static restore(Landroid/content/Context;)V'
           dump_method decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipAnimV3.smali '.method private static varargs start(Landroid/widget/RemoteViews;Landroid/content/res/Resources;Ljava/lang/String;[[Ljava/lang/String;[Ljava/lang/String;)V'
+          dump_method decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity.smali '.method'
+          dump_method decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity\$BoolChoice.smali '.method'
+          dump_method decoded/smali/com/htc/widget/weatherclock/view/WeatherTransClock4x1ViewSingle.smali '.method private setHourValue(I)V'
+          dump_method decoded/smali/com/htc/widget/weatherclock/view/WeatherTransClock4x1ViewDual.smali '.method private setHourValue(II)V'
+          dump_method decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewDual.smali '.method private setHourValue(IIII)V'
+          dump_method decoded/smali/com/htc/widget/weatherclock/view/ClockDigitalView.smali '.method private setHourValue(II)V'
+          dump_method decoded/smali/com/htc/widget/weatherclock/view/WeatherClock3x2View.smali '.method private setHourValue(III)V'
+          dump_method decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali '.method'
 
       - name: Apply global preference and renderer changes
         if: false # temporarily disabled: diagnostic-only run
