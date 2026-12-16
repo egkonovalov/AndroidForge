@@ -258,37 +258,56 @@ source = source.replace(
     .line 17""",
     1,
 )
-guard = r'''
-    # Keep the animated tens digit hidden only when it is the leading zero
-    # and the global preference is disabled. Do not alter the flip algorithm.
-    :goto_4
-    invoke-virtual {v6, p3}, Landroid/content/res/Resources;->getResourceEntryName(I)Ljava/lang/String;
-    move-result-object v1
+# Patch only the exact apply() method body. The earlier whole-file anchor
+# was brittle because apktool's formatting/line directives can vary.
+method_start = source.index(".method public static apply(Landroid/widget/RemoteViews;Landroid/content/Context;III)V");
+method_end = source.index(".end method", method_start) + len(".end method");
+if method_start < 0 or method_end <= method_start:
+    raise SystemExit("FlipDigits.apply method boundaries not found")
+method = source[method_start:method_end]
+
+context_anchor = """    move-result p4
+
+    .line 17"""
+if method.count(context_anchor) != 1:
+    raise SystemExit("FlipDigits context capture anchor not unique")
+method = method.replace(context_anchor, """    move-result p4
+    move-object v5, p1
+
+    .line 17""", 1)
+
+digit_anchor = """    :goto_4
+    invoke-static {v6, p1, p4}, Lcom/htc/widget/weatherclock/openmeteo/FlipDigits;->digitIndex(Landroid/content/res/Resources;Ljava/lang/String;I)I
+
+    move-result v7
+
+    .line 49"""
+guard = r'''    :goto_4
+    invoke-static {v6, p1, p4}, Lcom/htc/widget/weatherclock/openmeteo/FlipDigits;->digitIndex(Landroid/content/res/Resources;Ljava/lang/String;I)I
+
+    move-result v7
+
+    # The animation path also calls apply(); keep a disabled leading zero hidden.
     const-string v3, "digital_hour_tens"
     invoke-virtual {v3, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-    move-result v1
-    if-eqz v1, :leading_zero_guard_done
-    invoke-static {v6, p1, p4}, Lcom/htc/widget/weatherclock/openmeteo/FlipDigits;->digitIndex(Landroid/content/res/Resources;Ljava/lang/String;I)I
-    move-result v7
+    move-result v3
+    if-eqz v3, :leading_zero_guard_done
     if-nez v7, :leading_zero_guard_done
     invoke-static {v5}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->showLeadingZero(Landroid/content/Context;)Z
-    move-result v1
-    if-nez v1, :leading_zero_guard_done
-    const/16 v1, 0x8
-    invoke-virtual {p0, p3, v1}, Landroid/widget/RemoteViews;->setViewVisibility(II)V
+    move-result v3
+    if-nez v3, :leading_zero_guard_done
+    const/16 v3, 0x8
+    invoke-virtual {p0, p3, v3}, Landroid/widget/RemoteViews;->setViewVisibility(II)V
     :leading_zero_guard_done
-'''
-# Replace the original :goto_4 label immediately before digitIndex call.
-anchor = """    :goto_4
 
-    invoke-static {v6, p1, p4}, Lcom/htc/widget/weatherclock/openmeteo/FlipDigits;->digitIndex(Landroid/content/res/Resources;Ljava/lang/String;I)I
-"""
-replacement = guard + """
-    invoke-static {v6, p1, p4}, Lcom/htc/widget/weatherclock/openmeteo/FlipDigits;->digitIndex(Landroid/content/res/Resources;Ljava/lang/String;I)I
-"""
-if source.count(anchor) != 1:
-    raise SystemExit("FlipDigits visibility guard anchor not unique")
-source = source.replace(anchor, replacement, 1)
+    .line 49'''
+if method.count(digit_anchor) != 1:
+    raise SystemExit("FlipDigits digitIndex insertion anchor not unique inside apply()")
+method = method.replace(digit_anchor, guard, 1)
+source = source[:method_start] + method + source[method_end:]
 flip_digits.write_text(source, encoding="utf-8")
+
+print("Patched FlipDigits.apply() using method-scoped unique anchors.")
+
 
 print("Patched global leading-zero preference and all digital hour renderers.")
