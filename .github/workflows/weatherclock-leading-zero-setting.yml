@@ -224,6 +224,50 @@ jobs:
           echo "=== All pref key literals in ticker ==="
           grep -nE 'const-string.*(flip|clock|hour|zero|style|anim)' "$T" | head -n 160
 
+      - name: Inspect exact toggle callbacks and every hour-selection branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          dump_method() {
+            local file="$1" sig="$2" line
+            line=$(grep -nF "$sig" "$file" | head -n1 | cut -d: -f1)
+            if [[ -z "$line" ]]; then echo "MISSING: $file :: $sig"; return 0; fi
+            echo "===== $file :: $sig ====="
+            sed -n "${line},/^\.end method/p" "$file"
+          }
+          S=decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity.smali
+          dump_method "$S" '.method private toggle(Ljava/lang/String;ZLcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$BoolChoice;)Landroid/widget/Switch;'
+          dump_method "$S" '.method static synthetic lambda$toggle$30(Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$BoolChoice;Landroid/widget/CompoundButton;Z)V'
+          dump_method "$S" '.method synthetic lambda$build$22$com-htc-widget-weatherclock-openmeteo-WeatherSettingsActivity(Z)V'
+          dump_method "$S" '.method synthetic lambda$build$24$com-htc-widget-weatherclock-openmeteo-WeatherSettingsActivity(Z)V'
+          dump_method "$S" '.method synthetic lambda$build$25$com-htc-widget-weatherclock-openmeteo-WeatherSettingsActivity(Z)V'
+          echo "=== BoolChoice class ==="
+          cat decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity\$BoolChoice.smali
+          echo "=== Existing switch calls in settings ==="
+          grep -n -B 5 -A 9 '->toggle(' "$S" || true
+          echo "=== Hour selection methods ==="
+          for spec in \
+            'decoded/smali/com/htc/widget/weatherclock/view/ClockDigitalView.smali|.method private setHourValue(IIIZ)V' \
+            'decoded/smali/com/htc/widget/weatherclock/view/WeatherClock3x2View.smali|.method private setHourValue(III)V' \
+            'decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali|.method private setHourValue(I)V' \
+            'decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewDual.smali|.method private setHourValue(IIII)V' \
+            'decoded/smali/com/htc/widget/weatherclock/view/WeatherTransClock4x1ViewSingle.smali|.method private setHourValue(I)V' \
+            'decoded/smali/com/htc/widget/weatherclock/view/WeatherTransClock4x1ViewDual.smali|.method private setHourValue(II)V'; do
+            file="${spec%%|*}"; sig="${spec#*|}"; dump_method "$file" "$sig"
+          done
+          echo "=== V1/V2 exact setHour methods ==="
+          for f in decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipAnimV1.smali decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipAnimV2.smali; do
+            dump_method "$f" '.method private static setHour(Landroid/widget/RemoteViews;Landroid/content/res/Resources;Ljava/lang/String;I)V'
+          done
+          echo "=== V3 hour and digit array methods ==="
+          f=decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipAnimV3.smali
+          dump_method "$f" '.method private static hour(I)[I'
+          dump_method "$f" '.method private static displayHour(Ljava/util/Calendar;Z)I'
+          echo "=== Main ticker digit generation ==="
+          dump_method decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali '.method private static digitsAt(Landroid/content/Context;J)[I'
+          echo "=== All SharedPreferences key/value defaults in settings and clock ==="
+          grep -RniE 'getSharedPreferences|getBoolean|putBoolean|show_leading_zero|anim_style|flip_clock_setup' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo --include='*.smali' | head -n 240
+
       - name: Apply global preference and renderer changes
         if: false # temporarily disabled: diagnostic-only run
         run: |
