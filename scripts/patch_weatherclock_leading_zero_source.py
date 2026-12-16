@@ -293,7 +293,7 @@ def ticker_edit(body):
     if body.count(branch) != 1:
         raise SystemExit("FlipClockTicker hour branch is not unique")
     body = body.replace(".locals 19", ".locals 20", 1)
-    snippet = f"    invoke-static {{p0}}, {HELPER}\n    move-result v19\n    if-nez v19, :cond_5"
+    snippet = f"    invoke-static {{p0}}, {HELPER}\n    move-result v15\n    if-nez v15, :cond_5"
     return body.replace(branch, branch + "\n" + snippet, 1)
 
 method_edit(
