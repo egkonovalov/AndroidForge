@@ -150,9 +150,9 @@ def add_settings_row(body):
         raise SystemExit("Leading-zero settings row already exists")
     import re
     pattern = re.compile(
-        r'(    invoke-direct \{p0, v4, v5, v7\}, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity;->radios\(\[Ljava/lang/String;ILcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity\$IntChoice;\)Landroid/widget/RadioGroup;\n'
-        r'    move-result-object v4\n(?:\s*\.line \d+\n)?'
-        r'    invoke-virtual \{v2, v4\}, Landroid/widget/LinearLayout;->addView\(Landroid/view/View;\)V)'
+        r'(    invoke-direct \\{p0, v4, v5, v7\\}, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity;->radios\\(\\[Ljava/lang/String;ILcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity\\$IntChoice;\\)Landroid/widget/RadioGroup;'
+        r'\\s+move-result-object v4'
+        r'\\s+invoke-virtual \\{v2, v4\\}, Landroid/widget/LinearLayout;->addView\\(Landroid/view/View;\\)V)'
     )
     matches = list(pattern.finditer(body))
     if len(matches) != 1:
