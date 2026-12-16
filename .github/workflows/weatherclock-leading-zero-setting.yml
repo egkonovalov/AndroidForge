@@ -70,17 +70,21 @@ jobs:
           done
           grep -q 'show_leading_zero' decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali
           grep -q 'ExternalSyntheticLambda31' decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity.smali
+          grep -q 'leading_zero_guard_done' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipDigits.smali
           grep -q 'FlipAnim;->isPlaying()Z' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali
 
       - name: Assemble changed DEX files
         run: |
           set -euo pipefail
           smali assemble --api 35 -o classes.dex decoded/smali
+          smali assemble --api 35 -o classes2.dex decoded/smali_classes2
           smali assemble --api 35 -o classes3.dex decoded/smali_classes3
           test -s classes.dex
+          test -s classes2.dex
           test -s classes3.dex
           python3 scripts/replace_apk_dex.py baseline.apk classes.dex stage-classes-dex.apk classes.dex
-          python3 scripts/replace_apk_dex.py stage-classes-dex.apk classes3.dex HTC-WeatherClock-leading-zero-setting-ru-unsigned.apk classes3.dex
+          python3 scripts/replace_apk_dex.py stage-classes-dex.apk classes2.dex stage-classes2-dex.apk classes2.dex
+          python3 scripts/replace_apk_dex.py stage-classes2-dex.apk classes3.dex HTC-WeatherClock-leading-zero-setting-ru-unsigned.apk classes3.dex
 
       - name: Verify APK integrity and unchanged baseline content
         shell: bash
@@ -93,7 +97,7 @@ jobs:
 
           base_path = Path("baseline.apk")
           out_path = Path("HTC-WeatherClock-leading-zero-setting-ru-unsigned.apk")
-          changed = {"classes.dex", "classes3.dex"}
+          changed = {"classes.dex", "classes2.dex", "classes3.dex"}
 
           def signed(name):
               upper = name.upper()
@@ -107,14 +111,12 @@ jobs:
               for name in sorted(expected - changed):
                   if base.read(name) != out.read(name):
                       raise SystemExit(f"Unexpected changed APK entry: {name}")
-              if base.read("classes2.dex") != out.read("classes2.dex"):
-                  raise SystemExit("classes2.dex changed unexpectedly")
               for name in changed:
                   if not out.read(name).startswith(bytes((100, 101, 120, 10))):
                       raise SystemExit(f"Invalid DEX magic: {name}")
               if any(signed(n) for n in out.namelist()):
                   raise SystemExit("Stale APK signature entry remains")
-          print("Verified: only classes.dex and classes3.dex changed; classes2.dex, manifest, and resources are byte-identical.")
+          print("Verified: only classes.dex, classes2.dex, and classes3.dex changed; manifest and resources are byte-identical.")
           PY
           sha256sum HTC-WeatherClock-leading-zero-setting-ru-unsigned.apk
 
