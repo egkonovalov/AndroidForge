@@ -64,20 +64,29 @@ jobs:
           f=decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali
           line=$(grep -n '^.method private setHourValue(I)V' "$f" | cut -d: -f1)
           if [[ -n "$line" ]]; then sed -n "${line},$((line+110))p" "$f"; fi
-          echo "=== FlipClockTicker buildTimeViews ==="
+          echo "=== FlipClockTicker buildTimeViews full method ==="
           f=decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali
           line=$(grep -n "^.method private static buildTimeViews" "$f" | cut -d: -f1)
-          if [[ -n "$line" ]]; then sed -n "${line},$((line+380))p" "$f"; fi
-          echo "=== FlipAnimV3 class and settle method ==="
+          if [[ -n "$line" ]]; then sed -n "${line},$((line+365))p" "$f"; fi
+          for cls in FlipAnimV1 FlipAnimV2; do
+            f=$(find decoded -name "${cls}.smali" -print -quit)
+            echo "=== ${f}: setHour and pushIdle ==="
+            grep -nE '^\.method.*(setHour|pushIdle)' "$f" || true
+            for m in setHour pushIdle; do
+              line=$(grep -n "^.method .* ${m}(" "$f" | head -1 | cut -d: -f1)
+              if [[ -n "$line" ]]; then sed -n "${line},$((line+120))p" "$f"; fi
+            done
+          done
+          echo "=== FlipAnimV3 displayHour/hour/settle full methods ==="
           f=$(find decoded -name 'FlipAnimV3.smali' -print -quit)
           test -n "$f"
-          echo "FILE=$f"
-          grep -nE '^\.method|settle|setViewVisibility|setImageViewResource|setInt|isPlaying' "$f" || true
-          line=$(grep -n '^.method private static settle(Landroid/content/Context;)V' "$f" | cut -d: -f1)
-          test -n "$line"
-          sed -n "${line},$((line+180))p" "$f"
+          for sig in 'displayHour(Ljava/util/Calendar;Z)I' 'hour(I)[I' 'settle(Landroid/content/Context;)V' 'views(Landroid/content/Context;)Landroid/widget/RemoteViews;'; do
+            line=$(grep -n "^.method .* ${sig}$" "$f" | head -1 | cut -d: -f1)
+            if [[ -n "$line" ]]; then sed -n "${line},$((line+145))p" "$f"; fi
+          done
 
       - name: Apply global preference and renderer changes
+        if: false # temporarily disabled: diagnostic-only run
         run: |
           set -euo pipefail
           python3 scripts/patch_weatherclock_leading_zero.py decoded
@@ -95,6 +104,7 @@ jobs:
           grep -q 'FlipAnim;->isPlaying()Z' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali
 
       - name: Assemble changed DEX files
+        if: false # temporarily disabled: diagnostic-only run
         run: |
           set -euo pipefail
           smali assemble --api 35 -o classes.dex decoded/smali
@@ -108,6 +118,7 @@ jobs:
           python3 scripts/replace_apk_dex.py stage-classes2-dex.apk classes3.dex HTC-WeatherClock-leading-zero-setting-ru-unsigned.apk classes3.dex
 
       - name: Verify APK integrity and unchanged baseline content
+        if: false # temporarily disabled: diagnostic-only run
         shell: bash
         run: |
           set -euo pipefail
@@ -142,6 +153,7 @@ jobs:
           sha256sum HTC-WeatherClock-leading-zero-setting-ru-unsigned.apk
 
       - name: Upload unsigned APK
+        if: false # temporarily disabled: diagnostic-only run
         uses: actions/upload-artifact@v4
         with:
           name: HTC-WeatherClock-leading-zero-setting-ru-unsigned
