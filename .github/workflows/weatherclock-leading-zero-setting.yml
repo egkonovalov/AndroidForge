@@ -62,7 +62,7 @@ jobs:
           f=$(find decoded -name 'FlipClockTicker.smali' -print -quit)
           line=$(grep -nF '.method private static buildTimeViews(Landroid/content/Context;I)Landroid/widget/RemoteViews;' "$f" | cut -d: -f1)
           test -n "$line"
-          sed -n "\${line},$((line+365))p" "$f"
+          sed -n "${line},$((line+365))p" "$f"
           echo "=== Hour renderer methods ==="
           while IFS= read -r f; do
             grep -nE '^\.method|setHourValue|buildTimeViews|displayHour|pushIdle|setHour|digital_hour_(tens|center|units)' "$f" || true
