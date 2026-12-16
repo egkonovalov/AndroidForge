@@ -158,6 +158,37 @@ jobs:
             grep -n '^\.method' "$f"
           done
 
+      - name: Inspect preference storage and all clock-mode branches
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "=== Settings build lines 130-330 ==="
+          sed -n '130,330p' decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity.smali
+          echo "=== Settings callbacks around lines 2290-2788 ==="
+          sed -n '2290,2788p' decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity.smali
+          echo "=== Existing preference APIs and preference keys ==="
+          grep -RniE 'getSharedPreferences|getDefaultSharedPreferences|PreferenceManager|SharedPreferences;->(getBoolean|edit|putBoolean)|putBoolean\(' decoded --include='*.smali' | head -n 240
+          echo "=== FlipStyle complete method index ==="
+          grep -n '^\.method' decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali
+          echo "=== FlipDigits complete method index ==="
+          grep -n '^\.method' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipDigits.smali
+          echo "=== V1 and V2 setHour decision tails ==="
+          for f in decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipAnimV1.smali decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipAnimV2.smali; do
+            echo "FILE: $f"
+            line=$(grep -nF '.method private static setHour(Landroid/widget/RemoteViews;Landroid/content/res/Resources;Ljava/lang/String;I)V' "$f" | cut -d: -f1)
+            sed -n "$line,$((line+190))p" "$f"
+          done
+          echo "=== FlipClockTicker time-view digit decision ==="
+          f=decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali
+          line=$(grep -nF '.method private static buildTimeViews(Landroid/content/Context;I)Landroid/widget/RemoteViews;' "$f" | cut -d: -f1)
+          sed -n "$line,$((line+310))p" "$f"
+          echo "=== V3 hour array and restore/start callers ==="
+          f=decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipAnimV3.smali
+          for sig in '.method private static hour(I)[I' '.method private static restore(Landroid/content/Context;)V' '.method private static varargs start('; do
+            line=$(grep -nF "$sig" "$f" | head -n1 | cut -d: -f1)
+            if [[ -n "$line" ]]; then sed -n "$line,$((line+150))p" "$f"; fi
+          done
+
       - name: Apply global preference and renderer changes
         if: false # temporarily disabled: diagnostic-only run
         run: |
