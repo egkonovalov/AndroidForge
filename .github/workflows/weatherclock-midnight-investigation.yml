@@ -22,7 +22,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m pip install --user --break-system-packages gdown
-          "$HOME/.local/bin/gdown" --fuzzy "https://drive.google.com/file/d/16QSwMyHMZmH8FVJahhC_6YSoyeMeBhyv/view?usp=drivesdk" -O baseline.apk
+          "$HOME/.local/bin/gdown" "16QSwMyHMZmH8FVJahhC_6YSoyeMeBhyv" -O baseline.apk
           test -s baseline.apk
           echo "Downloaded bytes: $(stat -c%s baseline.apk)"
           echo "SHA256: $(sha256sum baseline.apk | cut -d' ' -f1)"
