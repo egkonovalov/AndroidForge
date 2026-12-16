@@ -239,7 +239,7 @@ jobs:
           dump_method "$S" '.method private toggle(Ljava/lang/String;ZLcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$BoolChoice;)Landroid/widget/Switch;'
           dump_method "$S" '.method static synthetic lambda$toggle$30(Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$BoolChoice;Landroid/widget/CompoundButton;Z)V'
           dump_method "$S" '.method synthetic lambda$build$22$com-htc-widget-weatherclock-openmeteo-WeatherSettingsActivity(Z)V'
-          dump_method "$S" '.method synthetic lambda$build$24$com-htc-widget-weatherclock-openmeteo-WeatherSettingsActivity(Z)V'
+          dump_method "$S" '.method synthetic lambda$build$24$com-htc-widget-weatherclock-openmeteo-WeatherSettingsActivity(Landroid/view/View;)V'
           dump_method "$S" '.method synthetic lambda$build$25$com-htc-widget-weatherclock-openmeteo-WeatherSettingsActivity(Z)V'
           echo "=== BoolChoice class ==="
           cat decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity\$BoolChoice.smali
