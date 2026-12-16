@@ -41,6 +41,7 @@ helper = r'''
 
     if-eqz p0, :done
     if-eqz p1, :done
+    if-ltz p2, :done
     const/16 v0, 0xa
     if-ge p2, v0, :done
     invoke-static {p1}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->showLeadingZero(Landroid/content/Context;)Z
