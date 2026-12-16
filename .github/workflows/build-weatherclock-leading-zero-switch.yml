@@ -92,3 +92,5 @@ jobs:
           retention-days: 14
 
 # Rebuild after ticker register correction.
+
+# Trigger rebuild after parameter-register fix.
