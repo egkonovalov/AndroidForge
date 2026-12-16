@@ -98,3 +98,5 @@ jobs:
 # Trigger rebuild after parameter-register fix.
 
 # Rebuild with corrected Design section toggle placement.
+
+# Rebuild after correcting the settings-row insertion anchor.
