@@ -266,7 +266,7 @@ jobs:
           echo "=== Main ticker digit generation ==="
           dump_method decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali '.method private static digitsAt(Landroid/content/Context;J)[I'
           echo "=== All SharedPreferences key/value defaults in settings and clock ==="
-          grep -RniE 'getSharedPreferences|getBoolean|putBoolean|show_leading_zero|anim_style|flip_clock_setup' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo --include='*.smali' | head -n 240
+          grep -RniE 'getSharedPreferences|getBoolean|putBoolean|show_leading_zero|anim_style|flip_clock_setup' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo --include='*.smali' | head -n 240 || true
 
       - name: Apply global preference and renderer changes
         if: false # temporarily disabled: diagnostic-only run
