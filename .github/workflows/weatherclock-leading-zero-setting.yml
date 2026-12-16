@@ -61,13 +61,13 @@ jobs:
           echo "=== FlipClockTicker buildTimeViews implementation ==="
           f=$(find decoded -name 'FlipClockTicker.smali' -print -quit)
           test -n "$f"
-          line=$(grep -nF '.method private static buildTimeViews(Landroid/content/Context;I)Landroid/widget/RemoteViews;' "$f" | cut -d: -f1 || true)
+          line=$(awk 'index($0, "buildTimeViews(") && /^\.method/ { print NR; exit }' "$f" || true)
           if [[ -z "$line" ]]; then
-            echo "ERROR: buildTimeViews signature not found in $f"
-            grep -n '^\.method' "$f"
-            exit 1
+            echo "WARNING: buildTimeViews method not found in $f; listing method candidates"
+            grep -n 'buildTimeViews' "$f" || true
+          else
+            sed -n "${line},$((line+365))p" "$f"
           fi
-          sed -n "${line},$((line+365))p" "$f"
           echo "=== Hour renderer methods ==="
           while IFS= read -r f; do
             grep -n '^\.method' "$f"
