@@ -60,12 +60,12 @@ jobs:
           grep -RnlE 'setHourValue|buildTimeViews|displayHour|pushIdle|setHour|digital_hour_(tens|center|units)' decoded --include='*.smali' | sort
           echo "=== FlipClockTicker buildTimeViews implementation ==="
           f=$(find decoded -name 'FlipClockTicker.smali' -print -quit)
-          line=$(grep -nF '.method private static buildTimeViews(Landroid/content/Context;I)Landroid/widget/RemoteViews;' "$f" | cut -d: -f1)
+            grep -n '^\.method' "$f"
           test -n "$line"
           sed -n "${line},$((line+365))p" "$f"
           echo "=== Hour renderer methods ==="
           while IFS= read -r f; do
-            grep -nE '^\.method|setHourValue|buildTimeViews|displayHour|pushIdle|setHour|digital_hour_(tens|center|units)' "$f" || true
+            grep -n '^\.method' "$f"
           done < <(find decoded -type f -name '*FlipAnim*.smali' -o -name '*WeatherClock*View*.smali' | sort)
 
       - name: Dump complete hour renderer implementations
@@ -121,7 +121,7 @@ jobs:
             decoded/smali/com/htc/widget/weatherclock/view/WeatherTransClock4x1ViewDual.smali \
             decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewDual.smali; do
             echo "===== METHODS: $f ====="
-            grep -n '^\\.method' "$f"
+            grep -n '^\.method' "$f"
           done
 
       - name: Apply global preference and renderer changes
