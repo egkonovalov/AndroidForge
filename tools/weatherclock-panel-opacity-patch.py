@@ -122,41 +122,19 @@ if ".method private appendClassicPanelOpacityRow()V" not in s:
     s = s.replace(".method protected onCreate(Landroid/os/Bundle;)V", method + ".method protected onCreate(Landroid/os/Bundle;)V")
     p.write_text(s)
 
-view = "smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali"
-p = ROOT / view
-s = p.read_text()
-if "applyClassicPanelOpacity" not in s:
-    helper = """
-.method private applyClassicPanelOpacity(Landroid/widget/RemoteViews;)V
-    .locals 5
-    invoke-virtual {p0}, Lcom/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle;->getContext()Landroid/content/Context;
+widgetview = "smali/com/htc/widget/weatherclock/util/WidgetView.smali"
+edit(widgetview,
+"""    invoke-virtual {v0, p2}, Lcom/htc/widget/weatherclock/util/WeatherClock;->getAllViews(Lcom/htc/widget/weatherclock/util/WidgetData;)Landroid/widget/RemoteViews;
     move-result-object v0
-    invoke-static {v0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->classic(Landroid/content/Context;)Z
-    move-result v1
-    if-eqz v1, :done
-    invoke-static {v0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->classicPanelOpacity(Landroid/content/Context;)I
-    move-result v1
-    int-to-float v1, v1
-    const/high16 v2, 0x42c80000
-    div-float/2addr v1, v2
-    const-string v3, "setAlpha"
-    sget v2, Lcom/htc/widget/weatherclock/sub/R$id;->action_divider:I
-    invoke-virtual {p1, v2, v3, v1}, Landroid/widget/RemoteViews;->setFloat(ILjava/lang/String;F)V
-    sget v2, Lcom/htc/widget/weatherclock/sub/R$id;->notification_main_column:I
-    invoke-virtual {p1, v2, v3, v1}, Landroid/widget/RemoteViews;->setFloat(ILjava/lang/String;F)V
-    :done
-    return-void
-.end method
-
-"""
-    s = s.replace(".method public getAllViews(Lcom/htc/widget/weatherclock/util/WidgetData;)Landroid/widget/RemoteViews;", helper + ".method public getAllViews(Lcom/htc/widget/weatherclock/util/WidgetData;)Landroid/widget/RemoteViews;")
-    import re
-    pattern = r'(    invoke-virtual \{p0\}, Lcom/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle;->getRemoteViews\(\)Landroid/widget/RemoteViews;\s+move-result-object v0)'
-    replacement = r'\1' + "\n\n    invoke-direct {p0, v0}, Lcom/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle;->applyClassicPanelOpacity(Landroid/widget/RemoteViews;)V"
-    s, count = re.subn(pattern, replacement, s)
-    if count != 2:
-        raise SystemExit(f"Expected two RemoteViews creation blocks, found {count}")
-    p.write_text(s)
+    iput-object v0, p0, Lcom/htc/widget/weatherclock/util/WidgetView;->mRemoteViews:Landroid/widget/RemoteViews;""",
+"""    invoke-virtual {v0, p2}, Lcom/htc/widget/weatherclock/util/WeatherClock;->getAllViews(Lcom/htc/widget/weatherclock/util/WidgetData;)Landroid/widget/RemoteViews;
+    move-result-object v0
+    iget v1, p0, Lcom/htc/widget/weatherclock/util/WidgetView;->mWidgetType:I
+    const/4 v2, 0x6
+    if-ne v1, v2, :skip_classic_opacity
+    invoke-static {p1, v0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyClassicPanelOpacity(Landroid/content/Context;Landroid/widget/RemoteViews;)V
+    :skip_classic_opacity
+    iput-object v0, p0, Lcom/htc/widget/weatherclock/util/WidgetView;->mRemoteViews:Landroid/widget/RemoteViews;""")
 
 listener = ROOT / "smali_classes3/com/htc/widget/weatherclock/openmeteo/ClassicPanelOpacityListener.smali"
 listener.parent.mkdir(parents=True, exist_ok=True)
