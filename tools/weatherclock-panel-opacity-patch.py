@@ -130,8 +130,8 @@ if "applyClassicPanelOpacity" not in s:
     int-to-float v1, v1
     const/high16 v2, 0x42c80000
     div-float/2addr v1, v2
-    sget v2, Lcom/htc/widget/weatherclock/sub/R$id;->background_panel:I
     const-string v3, "setAlpha"
+    sget v2, Lcom/htc/widget/weatherclock/sub/R$id;->action_divider:I
     invoke-virtual {p1, v2, v3, v1}, Landroid/widget/RemoteViews;->setFloat(ILjava/lang/String;F)V
     :done
     return-void
