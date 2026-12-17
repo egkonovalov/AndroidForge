@@ -1,5 +1,8 @@
 name: Inspect WeatherClock update paths
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/weatherclock-refresh-paths.yml']
   workflow_dispatch:
 permissions:
   contents: read
