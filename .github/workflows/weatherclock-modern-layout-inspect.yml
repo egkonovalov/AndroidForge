@@ -19,7 +19,7 @@ jobs:
           echo "6955e4b29e4a48ef396a85f272d663154eefc30c382d095d3d2eca49aca103e9  baseline.apk" | sha256sum -c -
           sudo apt-get update
           sudo apt-get install -y apktool
-          apktool d -f -r baseline.apk -o decoded
+          apktool d -f baseline.apk -o decoded
       - name: Collect modern widget layouts and routing
         run: |
           set -euo pipefail
