@@ -7,6 +7,7 @@ on:
       - 'tools/weatherclock-panel-opacity-patch.py'
       - 'tools/weatherclock-add-panel-layer-id.py'
       - 'tools/weatherclock-add-modern-panel-layer-id.py'
+      - 'tools/weatherclock-add-forecast-opacity-layer.py'
       - 'tools/inspect-weatherclock-forecast.py'
       - '.github/workflows/weatherclock-panel-opacity.yml'
   workflow_dispatch:
