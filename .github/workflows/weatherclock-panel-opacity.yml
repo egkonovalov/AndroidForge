@@ -62,6 +62,7 @@ jobs:
           apktool b -r decoded -o HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk
           python3 tools/weatherclock-add-panel-layer-id.py
           python3 tools/weatherclock-add-modern-panel-layer-id.py
+          python3 tools/weatherclock-add-forecast-opacity-layer.py
           unzip -t HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk
           apktool d -f HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk -o verify-rebuilt
           grep -q 'classic_panel_opacity' verify-rebuilt/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali
@@ -71,6 +72,8 @@ jobs:
           grep -q 'background_panel' verify-rebuilt/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali
           grep -q 'action_divider' verify-rebuilt/res/layout/specific_weather_clock_4x2.xml
           grep -q 'common_panel_dark' verify-rebuilt/res/layout/specific_weather_clock_4x2.xml
+          grep -q 'right_side' verify-rebuilt/res/layout/specific_weather_clock_4x2.xml
+          grep -q 'right_side' verify-rebuilt/smali_classes3/com/htc/widget/weatherclock/openmeteo/WidgetForecast.smali
           echo "Unsigned APK rebuilt and patch markers verified."
 
       - name: Upload unsigned APK
