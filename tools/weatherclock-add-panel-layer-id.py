@@ -34,6 +34,46 @@ def patch(data):
     struct.pack_into("<H",b,off+24+4,ac+1) # attributeCount
     struct.pack_into("<I",b,off+4,size+20)
     struct.pack_into("<I",b,4,len(b))
+
+    # Add a second ID to the decorative image behind the five-day forecast.
+    # It is the ImageView aligned to the top and bottom of action_mode_close_button.
+    off=8
+    forecast_target=None
+    while off < len(b):
+        typ, hs, size = struct.unpack_from("<HHI",b,off)
+        if typ == 0x0102:
+            name=struct.unpack_from("<I",b,off+20)[0]
+            ast,asz,ac=struct.unpack_from("<HHH",b,off+24)
+            if name == 56:
+                attrs=off+16+ast
+                matches=0
+                already=False
+                for i in range(ac):
+                    a=attrs+i*asz
+                    ans,aname,raw=struct.unpack_from("<III",b,a)
+                    vsize,res0,vtype,vdata=struct.unpack_from("<HBBI",b,a+12)
+                    if aname == ANDROID_ID_ATTR and vtype == 0x01 and vdata == 0x7f1100fb:
+                        already=True
+                    if vtype == 0x01 and vdata == 0x7f11007c:
+                        matches += 1
+                if matches >= 2 and not already:
+                    forecast_target=(off,ast,asz,ac)
+                    break
+                if matches >= 2 and already:
+                    forecast_target="already"
+                    break
+        off += size
+    if forecast_target != "already":
+        if forecast_target is None:
+            raise SystemExit("Could not identify five-day forecast background ImageView")
+        off,ast,asz,ac=forecast_target
+        attr=struct.pack("<IIIHBBI",ANDROID_NS,ANDROID_ID_ATTR,0xffffffff,8,0,1,0x7f1100fb)
+        insert_at=off+16+ast+ac*asz
+        b[insert_at:insert_at]=attr
+        struct.pack_into("<H",b,off+24+4,ac+1)
+        node_size=struct.unpack_from("<I",b,off+4)[0]
+        struct.pack_into("<I",b,off+4,node_size+20)
+        struct.pack_into("<I",b,4,len(b))
     return bytes(b)
 tmp=APK+".tmp"
 with zipfile.ZipFile(APK,"r") as zin, zipfile.ZipFile(tmp,"w") as zout:
@@ -49,4 +89,4 @@ with zipfile.ZipFile(APK) as z:
     data=z.read(ENTRY)
     # Verify the newly assigned ID is present as a typed reference.
     if struct.pack("<I",NEW_ID) not in data: raise SystemExit("Inserted view ID not found")
-print("Added action_divider ID to classic panel overlay layer.")
+print("Added action_divider and five-day forecast background IDs.")
