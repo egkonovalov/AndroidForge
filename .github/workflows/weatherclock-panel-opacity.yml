@@ -2,10 +2,11 @@ name: Build WeatherClock classic panel opacity APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, weatherclock-modern-panel-opacity-safe]
     paths:
       - 'tools/weatherclock-panel-opacity-patch.py'
       - 'tools/weatherclock-add-panel-layer-id.py'
+      - 'tools/weatherclock-add-modern-panel-layer-id.py'
       - '.github/workflows/weatherclock-panel-opacity.yml'
   workflow_dispatch:
 
@@ -46,12 +47,16 @@ jobs:
           set -euo pipefail
           apktool b -r decoded -o HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk
           python3 tools/weatherclock-add-panel-layer-id.py
+          python3 tools/weatherclock-add-modern-panel-layer-id.py
           unzip -t HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk
           apktool d -f HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk -o verify-rebuilt
           grep -q 'classic_panel_opacity' verify-rebuilt/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali
           grep -q 'applyClassicPanelOpacity' verify-rebuilt/smali/com/htc/widget/weatherclock/util/WidgetView.smali
           grep -q 'applyClassicPanelOpacity' verify-rebuilt/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali
           grep -q 'appendClassicPanelOpacityRow' verify-rebuilt/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity.smali
+          grep -q 'background_panel' verify-rebuilt/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali
+          grep -q 'action_divider' verify-rebuilt/res/layout/specific_weather_clock_4x2.xml
+          grep -q 'common_panel_dark' verify-rebuilt/res/layout/specific_weather_clock_4x2.xml
           echo "Unsigned APK rebuilt and patch markers verified."
 
       - name: Upload unsigned APK
