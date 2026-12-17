@@ -1,0 +1,38 @@
+name: Inspect WeatherClock refresh paths
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download immutable baseline and verify
+        run: |
+          curl --fail --location --retry 4 "https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-reference-v1/HTC-WeatherClock-leading-zero-setting-ru.apk" -o baseline.apk
+          echo "6955e4b29e4a48ef396a85f272d663154eefc30c382d095d3d2eca49aca103e9  baseline.apk" | sha256sum -c -
+      - name: Decode
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool
+          apktool d -f -r baseline.apk -o decoded
+      - name: Collect refresh and click handlers
+        run: |
+          mkdir -p inspect
+          find decoded/smali* -type f | grep -E '(WeatherClock4x2|WeatherClock.*Provider|WeatherClock.*Widget|WeatherClock.*View)' > inspect/files.txt || true
+          while IFS= read -r f; do
+            case "$f" in
+              *WeatherClock4x2*|*WeatherClock.*Provider*|*WeatherClock.*Widget*)
+                cp --parents "$f" inspect/ ;;
+            esac
+          done < inspect/files.txt
+          grep -R -n -E 'setOnClickPendingIntent|setOnClickFillInIntent|setFloat|action_divider|notification_main_column|updateAppWidget|getAllViews|getRemoteViews|onReceive' decoded/smali*/com/htc/widget/weatherclock > inspect/hits.txt || true
+          cp decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali inspect/ 2>/dev/null || true
+          tar -czf weatherclock-inspect.tar.gz inspect
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weatherclock-refresh-inspection
+          path: weatherclock-inspect.tar.gz
+          retention-days: 3
