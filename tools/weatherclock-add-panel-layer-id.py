@@ -3,6 +3,7 @@
 import struct, zipfile, os, tempfile, shutil
 APK = "HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk"
 ENTRY = "res/layout/specific_weather_clock_4x2_for_5x5.xml"
+MODERN_ENTRY = "res/layout/specific_weather_clock_4x2.xml"
 NEW_ID = 0x7f1100f9  # existing R$id.action_divider, unused in this layout
 ANDROID_NS = 49
 ANDROID_ID_ATTR = 6  # resource-map index for android:id
