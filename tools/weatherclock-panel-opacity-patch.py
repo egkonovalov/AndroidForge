@@ -327,19 +327,23 @@ forecast = ROOT / "smali_classes3/com/htc/widget/weatherclock/openmeteo/WidgetFo
 fs = forecast.read_text()
 visible = """    const/4 p0, 0x0
     invoke-virtual {p1, v0, p0}, Landroid/widget/RemoteViews;->setViewVisibility(II)V
+    .line 54
     return-void"""
 visible_new = """    const/4 p0, 0x0
     invoke-virtual {p1, v0, p0}, Landroid/widget/RemoteViews;->setViewVisibility(II)V
     sget v2, Lcom/htc/widget/weatherclock/sub/R$id;->right_side:I
     invoke-virtual {p1, v2, p0}, Landroid/widget/RemoteViews;->setViewVisibility(II)V
+    .line 54
     return-void"""
 hidden = """    const/16 p0, 0x8
     invoke-virtual {p1, v0, p0}, Landroid/widget/RemoteViews;->setViewVisibility(II)V
+    .line 47
     return-void"""
 hidden_new = """    const/16 p0, 0x8
     invoke-virtual {p1, v0, p0}, Landroid/widget/RemoteViews;->setViewVisibility(II)V
     sget v2, Lcom/htc/widget/weatherclock/sub/R$id;->right_side:I
     invoke-virtual {p1, v2, p0}, Landroid/widget/RemoteViews;->setViewVisibility(II)V
+    .line 47
     return-void"""
 if visible_new not in fs:
     if visible not in fs: raise SystemExit("PATCH FAILED: WidgetForecast visible anchor missing")
