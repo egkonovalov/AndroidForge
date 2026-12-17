@@ -81,6 +81,41 @@ def patch_modern(data):
     b=bytearray(data)
     if struct.unpack_from("<H",b,0)[0] != 0x0003:
         raise SystemExit("Not a binary Android XML document")
+    # Resolve string-pool indexes from this layout; they differ from the classic XML.
+    off=8
+    strings=None
+    while off < len(b):
+        typ, hs, size = struct.unpack_from("<HHI",b,off)
+        if typ == 0x0001:
+            count, styles, flags, strings_start, styles_start = struct.unpack_from("<IIIII",b,off+8)
+            strings=[]
+            for i in range(count):
+                rel=struct.unpack_from("<I",b,off+28+4*i)[0]
+                pos=off+strings_start+rel
+                if flags & 0x100:
+                    first=b[pos]; pos+=1
+                    if first & 0x80:
+                        first=((first & 0x7f)<<8)|b[pos]; pos+=1
+                    second=b[pos]; pos+=1
+                    if second & 0x80:
+                        second=((second & 0x7f)<<8)|b[pos]; pos+=1
+                    strings.append(bytes(b[pos:pos+second]).decode("utf-8"))
+                else:
+                    length=struct.unpack_from("<H",b,pos)[0]; pos+=2
+                    if length & 0x8000:
+                        length=((length & 0x7fff)<<16)|struct.unpack_from("<H",b,pos)[0]; pos+=2
+                    strings.append(bytes(b[pos:pos+length*2]).decode("utf-16le"))
+            break
+        off += size
+    if strings is None:
+        raise SystemExit("Modern layout string pool missing")
+    try:
+        imageview_name=strings.index("ImageView")
+        background_name=strings.index("background")
+        id_name=strings.index("id")
+        android_namespace=strings.index("http://schemas.android.com/apk/res/android")
+    except ValueError as e:
+        raise SystemExit(f"Modern layout string missing: {e}")
     off=8
     target=None
     while off < len(b):
@@ -89,16 +124,16 @@ def patch_modern(data):
             name=struct.unpack_from("<I",b,off+20)[0]
             ast,asz,ac=struct.unpack_from("<HHH",b,off+24)
             attrs=off+16+ast
-            if name == 56:
+            if name == imageview_name:
                 already=False
                 has_panel_background=False
                 for i in range(ac):
                     a=attrs+i*asz
                     ans,aname,raw=struct.unpack_from("<III",b,a)
                     vsize,res0,vtype,vdata=struct.unpack_from("<HBBI",b,a+12)
-                    if aname == ANDROID_ID_ATTR and vtype == 0x01 and vdata == NEW_ID:
+                    if aname == id_name and vtype == 0x01 and vdata == NEW_ID:
                         already=True
-                    if aname == 13:
+                    if aname == background_name:
                         has_panel_background=True
                 if already:
                     return bytes(b)
@@ -109,7 +144,7 @@ def patch_modern(data):
     if target is None:
         raise SystemExit("Could not identify modern 4x2 dark panel ImageView")
     off,ast,asz,ac=target
-    attr=struct.pack("<IIIHBBI",ANDROID_NS,ANDROID_ID_ATTR,0xffffffff,8,0,1,NEW_ID)
+    attr=struct.pack("<IIIHBBI",android_namespace,id_name,0xffffffff,8,0,1,NEW_ID)
     insert_at=off+16+ast+ac*asz
     b[insert_at:insert_at]=attr
     struct.pack_into("<H",b,off+24+4,ac+1)
