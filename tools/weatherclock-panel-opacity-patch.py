@@ -54,10 +54,37 @@ if "classicPanelOpacity" not in s:
 .end method
 
 .method public static refreshClassicPanelWidget(Landroid/content/Context;)V
-    .locals 1
+    .locals 7
     if-eqz p0, :done
-    const-class v0, Lcom/htc/widget/weatherclock/WeatherClock4x2;
-    invoke-static {p0, v0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->refreshProvider(Landroid/content/Context;Ljava/lang/Class;)V
+    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->classic(Landroid/content/Context;)Z
+    move-result v0
+    if-eqz v0, :done
+    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->classicPanelOpacity(Landroid/content/Context;)I
+    move-result v0
+    int-to-float v0, v0
+    const/high16 v1, 0x42c80000
+    div-float/2addr v0, v1
+    invoke-static {p0}, Landroid/appwidget/AppWidgetManager;->getInstance(Landroid/content/Context;)Landroid/appwidget/AppWidgetManager;
+    move-result-object v1
+    new-instance v2, Landroid/content/ComponentName;
+    const-class v3, Lcom/htc/widget/weatherclock/WeatherClock4x2;
+    invoke-direct {v2, p0, v3}, Landroid/content/ComponentName;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
+    invoke-virtual {v1, v2}, Landroid/appwidget/AppWidgetManager;->getAppWidgetIds(Landroid/content/ComponentName;)[I
+    move-result-object v3
+    array-length v4, v3
+    if-lez v4, :done
+    invoke-virtual {p0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    move-result-object v4
+    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->layout4x2(Landroid/content/Context;)I
+    move-result v5
+    new-instance v6, Landroid/widget/RemoteViews;
+    invoke-direct {v6, v4, v5}, Landroid/widget/RemoteViews;-><init>(Ljava/lang/String;I)V
+    const-string v4, "setAlpha"
+    sget v5, Lcom/htc/widget/weatherclock/sub/R$id;->action_divider:I
+    invoke-virtual {v6, v5, v4, v0}, Landroid/widget/RemoteViews;->setFloat(ILjava/lang/String;F)V
+    sget v5, Lcom/htc/widget/weatherclock/sub/R$id;->notification_main_column:I
+    invoke-virtual {v6, v5, v4, v0}, Landroid/widget/RemoteViews;->setFloat(ILjava/lang/String;F)V
+    invoke-virtual {v1, v3, v6}, Landroid/appwidget/AppWidgetManager;->partiallyUpdateAppWidget([ILandroid/widget/RemoteViews;)V
     :done
     return-void
 .end method
@@ -202,7 +229,9 @@ listener.write_text(""".class public final Lcom/htc/widget/weatherclock/openmete
 .end method
 
 .method public onStopTrackingTouch(Landroid/widget/SeekBar;)V
-    .locals 0
+    .locals 1
+    iget-object v0, p0, Lcom/htc/widget/weatherclock/openmeteo/ClassicPanelOpacityListener;->context:Landroid/content/Context;
+    invoke-static {v0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->refreshClassicPanelWidget(Landroid/content/Context;)V
     return-void
 .end method
 """)
