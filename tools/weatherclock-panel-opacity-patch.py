@@ -142,6 +142,8 @@ if "applyClassicPanelOpacity" not in s:
     const-string v3, "setAlpha"
     sget v2, Lcom/htc/widget/weatherclock/sub/R$id;->action_divider:I
     invoke-virtual {p1, v2, v3, v1}, Landroid/widget/RemoteViews;->setFloat(ILjava/lang/String;F)V
+    sget v2, Lcom/htc/widget/weatherclock/sub/R$id;->notification_main_column:I
+    invoke-virtual {p1, v2, v3, v1}, Landroid/widget/RemoteViews;->setFloat(ILjava/lang/String;F)V
     :done
     return-void
 .end method
@@ -201,4 +203,15 @@ listener.write_text(""".class public final Lcom/htc/widget/weatherclock/openmete
     return-void
 .end method
 """)
+
+# Give the five-day forecast's decorative background its own RemoteViews target.
+forecast_layout = ROOT / "res/layout/specific_weather_clock_4x2_for_5x5.xml"
+forecast_xml = forecast_layout.read_text()
+forecast_bg = '<ImageView android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="23.0dip" android:src="@drawable/clock_a_half_minute_day" android:scaleType="fitXY" android:layout_alignTop="@id/action_mode_close_button" android:layout_alignBottom="@id/action_mode_close_button" />'
+forecast_bg_id = '<ImageView android:id="@id/notification_main_column" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="23.0dip" android:src="@drawable/clock_a_half_minute_day" android:scaleType="fitXY" android:layout_alignTop="@id/action_mode_close_button" android:layout_alignBottom="@id/action_mode_close_button" />'
+if forecast_bg in forecast_xml:
+    forecast_layout.write_text(forecast_xml.replace(forecast_bg, forecast_bg_id, 1))
+elif forecast_bg_id not in forecast_xml:
+    raise SystemExit("PATCH FAILED: five-day forecast background ImageView anchor missing")
+
 print("Applied classic panel opacity patch.")
