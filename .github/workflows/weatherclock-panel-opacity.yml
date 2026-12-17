@@ -2,11 +2,12 @@ name: Build WeatherClock classic panel opacity APK
 
 on:
   push:
-    branches: [main, weatherclock-modern-panel-opacity-safe]
+    branches: [main, weatherclock-modern-panel-opacity-safe, weatherclock-modern-forecast-opacity]
     paths:
       - 'tools/weatherclock-panel-opacity-patch.py'
       - 'tools/weatherclock-add-panel-layer-id.py'
       - 'tools/weatherclock-add-modern-panel-layer-id.py'
+      - 'tools/inspect-weatherclock-forecast.py'
       - '.github/workflows/weatherclock-panel-opacity.yml'
   workflow_dispatch:
 
@@ -38,6 +39,16 @@ jobs:
 
       - name: Decode baseline
         run: apktool d -f -r baseline.apk -o decoded
+
+      - name: Inspect five-day forecast layout and update paths
+        run: |
+          python3 tools/inspect-weatherclock-forecast.py
+      - name: Upload forecast inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: weatherclock-forecast-inspection
+          path: forecast-inspection.txt
+          retention-days: 3
 
       - name: Apply opacity patch
         run: python3 tools/weatherclock-panel-opacity-patch.py
