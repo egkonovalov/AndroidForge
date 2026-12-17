@@ -60,7 +60,7 @@ if "classicPanelOpacity" not in s:
 .end method
 
 """
-    s = s + "\\n" + methods
+    s = s + "\n" + methods
     p.write_text(s)
 
 settings = "smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity.smali"
