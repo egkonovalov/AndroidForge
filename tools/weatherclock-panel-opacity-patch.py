@@ -258,19 +258,25 @@ inject(ticker,
 """    invoke-static {v0, v6, v5}, Lcom/htc/widget/weatherclock/openmeteo/WidgetLog;->partial(Landroid/appwidget/AppWidgetManager;ILandroid/widget/RemoteViews;)V""",
 """    invoke-static {p0, v5}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyClassicPanelOpacity(Landroid/content/Context;Landroid/widget/RemoteViews;)V
     invoke-static {v0, v6, v5}, Lcom/htc/widget/weatherclock/openmeteo/WidgetLog;->partial(Landroid/appwidget/AppWidgetManager;ILandroid/widget/RemoteViews;)V""")
-# rebuildWidget() constructs a fresh RemoteViews for both full and partial updates.
-anchor = """    check-cast v0, Landroid/widget/RemoteViews;
-
-    .line 997
-    if-eqz v0, :cond_3"""
-replacement = """    check-cast v0, Landroid/widget/RemoteViews;
-
-    .line 996
+# rebuildWidget() applies calendar/weather overlays after creating RemoteViews.
+# Set panel alpha only after those overlays, immediately before full/partial push.
+ticker_path = ROOT / ticker
+ticker_text = ticker_path.read_text()
+early = """    .line 996
     invoke-static {p0, v0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyClassicPanelOpacity(Landroid/content/Context;Landroid/widget/RemoteViews;)V
 
-    .line 997
-    if-eqz v0, :cond_3"""
-inject(ticker, anchor, replacement)
+"""
+ticker_text = ticker_text.replace(early, "", 1)
+final_anchor = """    invoke-static {p0, v0}, Lcom/htc/widget/weatherclock/openmeteo/WeatherBar;->apply(Landroid/content/Context;Landroid/widget/RemoteViews;)V
+
+    .line 1000"""
+final_replacement = """    invoke-static {p0, v0}, Lcom/htc/widget/weatherclock/openmeteo/WeatherBar;->apply(Landroid/content/Context;Landroid/widget/RemoteViews;)V
+
+    invoke-static {p0, v0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyClassicPanelOpacity(Landroid/content/Context;Landroid/widget/RemoteViews;)V
+
+    .line 1000"""
+if final_anchor not in ticker_text: raise Error("WeatherBar final anchor missing")
+ticker_path.write_text(ticker_text.replace(final_anchor,final_replacement,1))
 
 iconfx = "smali_classes3/com/htc/widget/weatherclock/openmeteo/IconFx.smali"
 p = ROOT / iconfx
