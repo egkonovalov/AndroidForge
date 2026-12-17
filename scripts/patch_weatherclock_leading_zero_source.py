@@ -163,16 +163,16 @@ def add_settings_row(body):
     position += len(anchor)
     # Keep build() register state untouched: delegate row construction to a
     # dedicated method instead of borrowing live registers in the long method.
-    return body[:position] + "\n    invoke-direct {p0}, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity;->addLeadingZeroSetting()V\n" + body[position:]
+    return body[:position] + "\n    invoke-direct {p0}, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity;->appendLeadingZeroPreferenceRow()V\n" + body[position:]
 
 method_edit(settings_rel, ".method private build()V", add_settings_row)
 
 # Dedicated method keeps the large build() method's live register values intact.
 settings_src = read(settings_rel)
-if "->addLeadingZeroSetting()V" in settings_src:
-    raise SystemExit("addLeadingZeroSetting already exists")
+if "->appendLeadingZeroPreferenceRow()V" in settings_src:
+    raise SystemExit("appendLeadingZeroPreferenceRow already exists")
 helper_method = r'''
-.method private addLeadingZeroSetting()V
+.method private appendLeadingZeroPreferenceRow()V
     .locals 3
 
     const-string v0, "\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u044c \u043d\u0430\u0447\u0430\u043b\u044c\u043d\u044b\u0439 \u043d\u043e\u043b\u044c"
