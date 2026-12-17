@@ -39,7 +39,12 @@ jobs:
             smali_classes3/com/htc/widget/weatherclock/openmeteo/BreezyWeather.smali \
             smali_classes3/com/htc/widget/weatherclock/openmeteo/WidgetForecast.smali \
             smali_classes3/com/htc/widget/weatherclock/openmeteo/IconFx.smali \
-            smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali; do
+            smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali \
+            smali_classes3/com/htc/widget/weatherclock/openmeteo/WidgetLog.smali \
+            smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherAnim.smali \
+            smali_classes3/com/htc/widget/weatherclock/openmeteo/WidgetLook.smali \
+            smali_classes3/com/htc/widget/weatherclock/openmeteo/BreezyUpdateReceiver.smali \
+            smali_classes3/com/htc/widget/weatherclock/openmeteo/OpenMeteoBridge\$SyncReceiver.smali; do
             if [ -f "decoded/$f" ]; then mkdir -p "inspect/$(dirname "$f")"; cp "decoded/$f" "inspect/$f"; fi
           done
           grep -RniE 'updateAppWidget|partiallyUpdateAppWidget|notifyAppWidgetViewDataChanged|getAllViews|getRemoteViews|setFloat|setAlpha|updateWeather|setWeatherClick|onReceive|apply\(' decoded/smali decoded/smali_classes2 decoded/smali_classes3 2>/dev/null > inspect/calls.txt || true
