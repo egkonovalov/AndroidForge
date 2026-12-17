@@ -1,0 +1,32 @@
+name: Inspect WeatherClock settings activity
+on:
+  push:
+    paths:
+      - '.github/workflows/weatherclock-settings-inspect.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download immutable baseline
+        run: |
+          curl --fail --location --retry 4 --retry-all-errors "https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-reference-v1/HTC-WeatherClock-leading-zero-setting-ru.apk" -o baseline.apk
+          echo "6955e4b29e4a48ef396a85f272d663154eefc30c382d095d3d2eca49aca103e9  baseline.apk" | sha256sum -c -
+      - name: Decode and extract settings classes
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool
+          apktool d -f -r baseline.apk -o decoded
+          mkdir -p out
+          cp decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity.smali out/
+          cp decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali out/
+          tar -czf weatherclock-settings-source.tar.gz -C out .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weatherclock-settings-source
+          path: weatherclock-settings-source.tar.gz
+          retention-days: 7
