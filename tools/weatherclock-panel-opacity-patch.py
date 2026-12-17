@@ -197,10 +197,7 @@ listener.write_text(""".class public final Lcom/htc/widget/weatherclock/openmete
 .end method
 
 .method public onStopTrackingTouch(Landroid/widget/SeekBar;)V
-    .locals 2
-    iget-object v0, p0, Lcom/htc/widget/weatherclock/openmeteo/ClassicPanelOpacityListener;->context:Landroid/content/Context;
-    const/4 v1, 0x1
-    invoke-static {v0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->refreshClassicPanelWidget(Landroid/content/Context;)V
+    .locals 0
     return-void
 .end method
 """)
