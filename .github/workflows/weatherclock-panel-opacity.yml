@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'tools/weatherclock-panel-opacity-patch.py'
+      - 'tools/weatherclock-add-panel-layer-id.py'
       - '.github/workflows/weatherclock-panel-opacity.yml'
   workflow_dispatch:
 
