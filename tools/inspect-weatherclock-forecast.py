@@ -1,5 +1,6 @@
 from pathlib import Path
-root=Path("decoded")
+import os
+root=Path(os.environ.get("DECODE_ROOT", "decoded"))
 out=[]
 for p in sorted((root/"res/layout").glob("*.xml")):
     if any(k in p.name.lower() for k in ("forecast","5x5","weather_clock")):
