@@ -7,6 +7,7 @@ for p in sorted((root/"res/layout").glob("*.xml")):
         s=p.read_text(errors="replace")
         out.append("\n===== LAYOUT "+str(p)+" =====\n"+s)
 terms=("forecast","5day","five_day","weatherforecast","weather_forecast")
+focus_classes=("ForecastPanel.smali","WidgetForecast.smali","ForecastDays.smali","WidgetLook.smali")
 for base in (root/"smali",root/"smali_classes2",root/"smali_classes3"):
     if not base.exists(): continue
     for p in base.rglob("*.smali"):
