@@ -143,7 +143,7 @@ if ".method private appendClassicPanelOpacityRow()V" not in s:
     method = """
 .method private appendClassicPanelOpacityRow()V
     .locals 5
-    const-string v0, "\\u041f\\u0440\\u043e\\u0437\\u0440\\u0430\\u0447\\u043d\\u043e\\u0441\\u0442\\u044c \\u043f\\u043e\\u0434\\u043b\\u043e\\u0436\\u043a\\u0438"
+    const-string v0, "\\u0420\\u0435\\u0433\\u0443\\u043b\\u0438\\u0440\\u043e\\u0432\\u043a\\u0430 \\u0441\\u0442\\u0435\\u043f\\u0435\\u043d\\u0438 \\u043d\\u0435\\u043f\\u0440\\u043e\\u0437\\u0440\\u0430\\u0447\\u043d\\u043e\\u0441\\u0442\\u0438 \\u043f\\u043e\\u0434\\u043b\\u043e\\u0436\\u043a\\u0438"
     invoke-direct {p0, v0}, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity;->label(Ljava/lang/String;)Landroid/widget/TextView;
     move-result-object v0
     iget-object v1, p0, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity;->mList:Landroid/widget/LinearLayout;
