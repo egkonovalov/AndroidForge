@@ -33,7 +33,22 @@ jobs:
             esac
           done < inspect/files.txt
           grep -R -n -E 'setOnClickPendingIntent|setOnClickFillInIntent|setFloat|action_divider|notification_main_column|updateAppWidget|getAllViews|getRemoteViews|onReceive' decoded/smali*/com/htc/widget/weatherclock > inspect/hits.txt || true
-          cp decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali inspect/ 2>/dev/null || true
+          for rel in \
+            smali/com/htc/widget/weatherclock/util/WidgetView.smali \
+            smali/com/htc/widget/weatherclock/util/WidgetBase.smali \
+            smali/com/htc/widget/weatherclock/util/WeatherBase.smali \
+            smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali \
+            smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali \
+            smali_classes3/com/htc/widget/weatherclock/openmeteo/BreezyWeather.smali \
+            smali_classes3/com/htc/widget/weatherclock/openmeteo/UpdateReceiver.smali \
+            smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherAnim.smali \
+            smali_classes3/com/htc/widget/weatherclock/openmeteo/ClockTap.smali \
+            smali_classes3/com/htc/widget/weatherclock/openmeteo/WidgetForecast.smali \
+            smali_classes3/com/htc/widget/weatherclock/openmeteo/WidgetLog.smali; do
+            mkdir -p "inspect/$(dirname "$rel")"
+            cp "decoded/$rel" "inspect/$rel" 2>/dev/null || true
+          done
+          grep -R -n -E 'classicPanelOpacity|applyClassicPanelOpacity|classic_panel_opacity|partiallyUpdateAppWidget|updateAppWidget|setAlpha|setFloat|setImageViewResource|setViewVisibility' decoded/smali* > inspect/opacity-refresh-hits.txt || true
           tar -czf weatherclock-inspect.tar.gz inspect
       - uses: actions/upload-artifact@v4
         with:
