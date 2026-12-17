@@ -169,7 +169,7 @@ method_edit(settings_rel, ".method private build()V", add_settings_row)
 
 # Dedicated method keeps the large build() method's live register values intact.
 settings_src = read(settings_rel)
-if "->appendLeadingZeroPreferenceRow()V" in settings_src:
+if ".method private appendLeadingZeroPreferenceRow()V" in settings_src:
     raise SystemExit("appendLeadingZeroPreferenceRow already exists")
 helper_method = r'''
 .method private appendLeadingZeroPreferenceRow()V
