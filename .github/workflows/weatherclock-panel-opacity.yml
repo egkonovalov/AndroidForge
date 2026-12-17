@@ -43,7 +43,7 @@ jobs:
       - name: Rebuild unsigned APK
         run: |
           set -euo pipefail
-          apktool b --use-aapt2 decoded -o HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk
+          apktool b --no-res decoded -o HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk
           unzip -t HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk
           apktool d -f HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk -o verify-rebuilt
           grep -q 'classic_panel_opacity' verify-rebuilt/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali
