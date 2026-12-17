@@ -37,6 +37,7 @@ jobs:
             smali/com/htc/widget/weatherclock/util/WidgetView.smali \
             smali/com/htc/widget/weatherclock/util/WidgetBase.smali \
             smali/com/htc/widget/weatherclock/util/WeatherBase.smali \
+            smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherBar.smali \
             smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali \
             smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali \
             smali_classes3/com/htc/widget/weatherclock/openmeteo/BreezyWeather.smali \
