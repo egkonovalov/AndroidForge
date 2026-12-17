@@ -41,6 +41,10 @@ jobs:
           cp decoded/AndroidManifest.xml inspect/
           cp -r decoded/res/xml inspect/res-xml
           cp -r decoded/res/layout inspect/res-layout
+          mkdir -p inspect/panel-drawables
+          find decoded/res -type f \( -name 'common_panel_dark.9.png' -o -name 'common_panel_light.9.png' \) -exec cp --parents {} inspect/panel-drawables/ \\\;
+          sed -n '1,260p' decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity.smali > inspect/WeatherSettingsActivity-start.smali
+          grep -nE '^\.method|FlipStyle;->classic|setBackgroundResource|setAlpha|setFloat|requestSync' decoded/smali/com/htc/widget/weatherclock/util/WeatherBase.smali decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity.smali decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali > inspect/method-map.txt
           find decoded/res -maxdepth 2 -type f | sort > inspect/resource-file-index.txt
           grep -RInE 'specific_weather_clock_4x2|background_panel|background_block|digital_hour|weather_clock' decoded/res/layout decoded/res/values > inspect/layout-resource-index.txt || true
           cp -r decoded/res/values inspect/res-values
