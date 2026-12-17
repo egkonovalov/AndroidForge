@@ -30,10 +30,6 @@ def method_edit(rel, signature, edit):
     if end < 0:
         raise SystemExit(f"Unterminated method: {rel} :: {signature}")
     body = src[start:end]
-    if signature == ".method private build()V":
-        print("SETTINGS_BUILD_METHOD_BEGIN")
-        print(body)
-        print("SETTINGS_BUILD_METHOD_END")
     changed = edit(body)
     if changed == body:
         raise SystemExit(f"No change made: {rel} :: {signature}")
@@ -156,16 +152,29 @@ def add_settings_row(body):
     header_pos = body.find(header)
     if header_pos < 0 or body.find(header, header_pos + 1) >= 0:
         raise SystemExit("Could not uniquely locate the Design of clocks section")
-    selector_pos = body.find("->radios([Ljava/lang/String;ILcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$IntChoice;)Landroid/widget/RadioGroup;", header_pos)
-    if selector_pos < 0:
-        raise SystemExit("Clock-design style selector was not found")
+    selector = "    invoke-direct {p0, v4, v5, v7}, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity;->radios([Ljava/lang/String;ILcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$IntChoice;)Landroid/widget/RadioGroup;"
+    selector_pos = body.find(selector, header_pos)
+    if selector_pos < 0 or body.find(selector, selector_pos + 1) >= 0:
+        raise SystemExit("Clock-design selector invocation is not unique")
     anchor = "    invoke-virtual {v2, v4}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V"
     position = body.find(anchor, selector_pos)
     if position < 0:
-        raise SystemExit("Could not locate the clock-design selector insertion point")
+        raise SystemExit("Could not locate clock-design selector insertion point")
     position += len(anchor)
+    # Keep build() register state untouched: delegate row construction to a
+    # dedicated method instead of borrowing live registers in the long method.
+    return body[:position] + "\n    invoke-direct {p0}, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity;->addLeadingZeroSetting()V\n" + body[position:]
 
-    row = r'''
+method_edit(settings_rel, ".method private build()V", add_settings_row)
+
+# Dedicated method keeps the large build() method's live register values intact.
+settings_src = read(settings_rel)
+if "->addLeadingZeroSetting()V" in settings_src:
+    raise SystemExit("addLeadingZeroSetting already exists")
+helper_method = r'''
+.method private addLeadingZeroSetting()V
+    .locals 3
+
     const-string v0, "\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u044c \u043d\u0430\u0447\u0430\u043b\u044c\u043d\u044b\u0439 \u043d\u043e\u043b\u044c"
     invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->showLeadingZero(Landroid/content/Context;)Z
     move-result v1
@@ -175,10 +184,11 @@ def add_settings_row(body):
     move-result-object v0
     iget-object v1, p0, Lcom/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity;->mList:Landroid/widget/LinearLayout;
     invoke-virtual {v1, v0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
-
+    return-void
+.end method
 '''
-    return body[:position] + "\n" + row + body[position:]
-method_edit(settings_rel, ".method private build()V", add_settings_row)
+settings_src = settings_src.rstrip() + "\n\n" + helper_method
+write(settings_rel, settings_src)
 
 lambda_rel = "smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity$$ExternalSyntheticLambda31.smali"
 lambda_path = ROOT / lambda_rel
