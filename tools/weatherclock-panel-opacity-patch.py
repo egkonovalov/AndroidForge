@@ -222,16 +222,12 @@ def inject(path, anchor, replacement):
 
 ticker = "smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali"
 inject(ticker,
-"""    aget v4, v1, v2
-    invoke-static {v0, v4, v3}, Lcom/htc/widget/weatherclock/openmeteo/WidgetLog;->partial(Landroid/appwidget/AppWidgetManager;ILandroid/widget/RemoteViews;)V""",
+"""    invoke-static {v0, v4, v3}, Lcom/htc/widget/weatherclock/openmeteo/WidgetLog;->partial(Landroid/appwidget/AppWidgetManager;ILandroid/widget/RemoteViews;)V""",
 """    invoke-static {p0, v3}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyClassicPanelOpacity(Landroid/content/Context;Landroid/widget/RemoteViews;)V
-    aget v4, v1, v2
     invoke-static {v0, v4, v3}, Lcom/htc/widget/weatherclock/openmeteo/WidgetLog;->partial(Landroid/appwidget/AppWidgetManager;ILandroid/widget/RemoteViews;)V""")
 inject(ticker,
-"""    aget v6, v1, v4
-    invoke-static {v0, v6, v5}, Lcom/htc/widget/weatherclock/openmeteo/WidgetLog;->partial(Landroid/appwidget/AppWidgetManager;ILandroid/widget/RemoteViews;)V""",
+"""    invoke-static {v0, v6, v5}, Lcom/htc/widget/weatherclock/openmeteo/WidgetLog;->partial(Landroid/appwidget/AppWidgetManager;ILandroid/widget/RemoteViews;)V""",
 """    invoke-static {p0, v5}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyClassicPanelOpacity(Landroid/content/Context;Landroid/widget/RemoteViews;)V
-    aget v6, v1, v4
     invoke-static {v0, v6, v5}, Lcom/htc/widget/weatherclock/openmeteo/WidgetLog;->partial(Landroid/appwidget/AppWidgetManager;ILandroid/widget/RemoteViews;)V""")
 # rebuildWidget() constructs a fresh RemoteViews for both full and partial updates.
 anchor = """    check-cast v0, Landroid/widget/RemoteViews;
