@@ -262,11 +262,7 @@ inject(weatheranim,
 """    invoke-static {p0, v4}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyClassicPanelOpacity(Landroid/content/Context;Landroid/widget/RemoteViews;)V
     array-length p0, v3""")
 
-weatherchange = "smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherChange.smali"
-inject(weatherchange,
-"""    invoke-static {p0}, Landroid/appwidget/AppWidgetManager;->getInstance(Landroid/content/Context;)Landroid/appwidget/AppWidgetManager;""",
-"""    invoke-static {p0, v2}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyClassicPanelOpacity(Landroid/content/Context;Landroid/widget/RemoteViews;)V
-    invoke-static {p0}, Landroid/appwidget/AppWidgetManager;->getInstance(Landroid/content/Context;)Landroid/appwidget/AppWidgetManager;""")
+# WeatherChange.settle(Context) has no RemoteViews parameter; do not inject here.
 
 # Note: IconFx.push() reuses p0 as a widget-id array after the AppWidgetManager
 # query, so its Context argument is overwritten. Use the original Context saved
