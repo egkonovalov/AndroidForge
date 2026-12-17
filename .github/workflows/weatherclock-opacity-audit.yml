@@ -2,7 +2,7 @@ name: Audit WeatherClock opacity patch
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/weatherclock-opacity-audit.yml']
+    paths: ['.github/workflows/weatherclock-opacity-audit.yml', 'tools/weatherclock-panel-opacity-patch.py']
   workflow_dispatch:
 permissions:
   contents: read
