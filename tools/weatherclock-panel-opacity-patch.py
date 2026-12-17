@@ -181,10 +181,10 @@ listener.write_text(""".class public final Lcom/htc/widget/weatherclock/openmete
 .method public onProgressChanged(Landroid/widget/SeekBar;IZ)V
     .locals 3
     iget-object v0, p0, Lcom/htc/widget/weatherclock/openmeteo/ClassicPanelOpacityListener;->context:Landroid/content/Context;
-    invoke-static {v0, p1}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->setClassicPanelOpacity(Landroid/content/Context;I)V
+    invoke-static {v0, p2}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->setClassicPanelOpacity(Landroid/content/Context;I)V
     new-instance v0, Ljava/lang/StringBuilder;
     invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
-    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    invoke-virtual {v0, p2}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
     move-result-object v0
     const-string v1, "%"
     invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
