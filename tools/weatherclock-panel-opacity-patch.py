@@ -125,10 +125,14 @@ if ".method private appendClassicPanelOpacityRow()V" not in s:
 widgetview = "smali/com/htc/widget/weatherclock/util/WidgetView.smali"
 edit(widgetview,
 """    invoke-virtual {v0, p2}, Lcom/htc/widget/weatherclock/util/WeatherClock;->getAllViews(Lcom/htc/widget/weatherclock/util/WidgetData;)Landroid/widget/RemoteViews;
+
     move-result-object v0
+
     iput-object v0, p0, Lcom/htc/widget/weatherclock/util/WidgetView;->mRemoteViews:Landroid/widget/RemoteViews;""",
 """    invoke-virtual {v0, p2}, Lcom/htc/widget/weatherclock/util/WeatherClock;->getAllViews(Lcom/htc/widget/weatherclock/util/WidgetData;)Landroid/widget/RemoteViews;
+
     move-result-object v0
+
     iget v1, p0, Lcom/htc/widget/weatherclock/util/WidgetView;->mWidgetType:I
     const/4 v2, 0x6
     if-ne v1, v2, :skip_classic_opacity
