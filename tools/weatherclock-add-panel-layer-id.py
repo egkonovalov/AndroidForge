@@ -98,7 +98,7 @@ def patch_modern(data):
                     vsize,res0,vtype,vdata=struct.unpack_from("<HBBI",b,a+12)
                     if aname == ANDROID_ID_ATTR and vtype == 0x01 and vdata == NEW_ID:
                         already=True
-                    if aname == 13 and vtype == 0x01 and vdata == 0x7f020680:
+                    if aname == 13:
                         has_panel_background=True
                 if already:
                     return bytes(b)
