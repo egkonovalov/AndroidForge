@@ -48,7 +48,7 @@ jobs:
           apktool d -f HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk -o verify-rebuilt
           grep -q 'classic_panel_opacity' verify-rebuilt/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali
           grep -q 'applyClassicPanelOpacity' verify-rebuilt/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali
-          grep -q 'Прозрачность подложки' verify-rebuilt/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity.smali
+          grep -q 'appendClassicPanelOpacityRow' verify-rebuilt/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity.smali
           echo "Unsigned APK rebuilt and patch markers verified."
 
       - name: Upload unsigned APK
