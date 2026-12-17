@@ -133,6 +133,9 @@ if "applyClassicPanelOpacity" not in s:
     sget v2, Lcom/htc/widget/weatherclock/sub/R$id;->background_panel:I
     const-string v3, "setAlpha"
     invoke-virtual {p1, v2, v3, v1}, Landroid/widget/RemoteViews;->setFloat(ILjava/lang/String;F)V
+    # Set the visible upper dark panel too (it has its own ID in the binary layout).
+    sget v2, Lcom/htc/widget/weatherclock/sub/R$id;->action_divider:I
+    invoke-virtual {p1, v2, v3, v1}, Landroid/widget/RemoteViews;->setFloat(ILjava/lang/String;F)V
     :done
     return-void
 .end method
