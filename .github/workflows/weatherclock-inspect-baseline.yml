@@ -1,4 +1,4 @@
-name: Inspect WeatherClock baseline APK
+name: Inspect WeatherClock baseline APK and five-day widget opacity targets
 
 on:
   push:
