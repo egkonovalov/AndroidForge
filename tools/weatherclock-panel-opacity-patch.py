@@ -249,10 +249,8 @@ s = p.read_text()
 if "move-object v4, p0" not in s:
     s = s.replace(".method private static push(Landroid/content/Context;Landroid/widget/RemoteViews;)V\n    .locals 4",
                   ".method private static push(Landroid/content/Context;Landroid/widget/RemoteViews;)V\n    .locals 5\n    move-object v4, p0", 1)
-anchor = """    aget v3, p0, v2
-    invoke-static {v0, v3, p1}, Lcom/htc/widget/weatherclock/openmeteo/WidgetLog;->partial(Landroid/appwidget/AppWidgetManager;ILandroid/widget/RemoteViews;)V"""
-repl = """    aget v3, p0, v2
-    invoke-static {v4, p1}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyClassicPanelOpacity(Landroid/content/Context;Landroid/widget/RemoteViews;)V
+anchor = """    invoke-static {v0, v3, p1}, Lcom/htc/widget/weatherclock/openmeteo/WidgetLog;->partial(Landroid/appwidget/AppWidgetManager;ILandroid/widget/RemoteViews;)V"""
+repl = """    invoke-static {v4, p1}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyClassicPanelOpacity(Landroid/content/Context;Landroid/widget/RemoteViews;)V
     invoke-static {v0, v3, p1}, Lcom/htc/widget/weatherclock/openmeteo/WidgetLog;->partial(Landroid/appwidget/AppWidgetManager;ILandroid/widget/RemoteViews;)V"""
 if anchor not in s: raise SystemExit("PATCH FAILED: IconFx.push anchor missing")
 s = s.replace(anchor, repl, 1)
@@ -260,10 +258,8 @@ p.write_text(s)
 
 weatheranim = "smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherAnim.smali"
 inject(weatheranim,
-"""    :goto_2
-    array-length p0, v3""",
-"""    :goto_2
-    invoke-static {p0, v4}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyClassicPanelOpacity(Landroid/content/Context;Landroid/widget/RemoteViews;)V
+"""    array-length p0, v3""",
+"""    invoke-static {p0, v4}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyClassicPanelOpacity(Landroid/content/Context;Landroid/widget/RemoteViews;)V
     array-length p0, v3""")
 
 weatherchange = "smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherChange.smali"
