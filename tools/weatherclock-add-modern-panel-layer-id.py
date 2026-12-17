@@ -7,9 +7,9 @@ import zipfile
 APK = "HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk"
 ENTRY = "res/layout/specific_weather_clock_4x2.xml"
 NEW_ID = 0x7f1100f9  # existing com.htc.widget.weatherclock.sub.R$id.action_divider
-ANDROID_NS = 0x01010000
-ANDROID_ID_ATTR = 0x010100d0
-ANDROID_BACKGROUND_ATTR = 0x010100d4
+ANDROID_NS = 49
+ANDROID_ID_ATTR = 6
+ANDROID_BACKGROUND_ATTR = 13
 
 def patch(data):
     b = bytearray(data)
