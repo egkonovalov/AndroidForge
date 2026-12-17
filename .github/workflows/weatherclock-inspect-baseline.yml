@@ -40,6 +40,9 @@ jobs:
           mkdir -p inspect
           cp decoded/AndroidManifest.xml inspect/
           cp -r decoded/res/xml inspect/res-xml
+          cp -r decoded/res/layout inspect/res-layout
+          find decoded/res -maxdepth 2 -type f | sort > inspect/resource-file-index.txt
+          grep -RInE 'specific_weather_clock_4x2|background_panel|background_block|digital_hour|weather_clock' decoded/res/layout decoded/res/values > inspect/layout-resource-index.txt || true
           cp -r decoded/res/values inspect/res-values
           cp -r decoded/smali* inspect/
           grep -RInE 'PreferenceActivity|PreferenceFragment|SharedPreferences|PreferenceScreen|CheckBoxPreference|SwitchPreference|WeatherClock4x2ViewSingle|ClockDigitalView|FlipDigits|WeatherSettingsActivity|SettingsExtras|SettingsReader|show_leading_zero|leading.zero' decoded/AndroidManifest.xml decoded/res/xml decoded/res/values decoded/smali* > inspect/search-index.txt || true
