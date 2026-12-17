@@ -1,4 +1,4 @@
-name: Build WeatherClock classic panel opacity APK
+name: Build WeatherClock classic and forecast panel opacity APK
 
 on:
   push:
