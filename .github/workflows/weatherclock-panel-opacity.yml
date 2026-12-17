@@ -52,6 +52,9 @@ jobs:
           grep -q 'applyClassicPanelOpacity' verify-rebuilt/smali/com/htc/widget/weatherclock/util/WidgetView.smali
           grep -q 'applyClassicPanelOpacity' verify-rebuilt/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali
           grep -q 'appendClassicPanelOpacityRow' verify-rebuilt/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity.smali
+          grep -q 'setDrawableParameters' verify-rebuilt/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali
+          grep -q 'forecast_row' verify-rebuilt/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali
+          grep -q 'android:id="@id/action_divider"' verify-rebuilt/res/layout/specific_weather_clock_4x2.xml
           echo "Unsigned APK rebuilt and patch markers verified."
 
       - name: Upload unsigned APK
