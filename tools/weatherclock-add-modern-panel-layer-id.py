@@ -7,14 +7,38 @@ import zipfile
 APK = "HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk"
 ENTRY = "res/layout/specific_weather_clock_4x2.xml"
 NEW_ID = 0x7f1100f9  # existing com.htc.widget.weatherclock.sub.R$id.action_divider
-ANDROID_NS = 49
-ANDROID_ID_ATTR = 6
-ANDROID_BACKGROUND_ATTR = 13
+ANDROID_NS = 49       # android namespace index in this compiled layout
+def read_string_pool(data):
+    typ, header_size, chunk_size = struct.unpack_from("<HHI", data, 8)
+    if typ != 0x0001:
+        raise SystemExit("XML string pool missing")
+    count, style_count, flags, strings_start, styles_start = struct.unpack_from("<IIIII", data, 16)
+    strings = []
+    for i in range(count):
+        p = struct.unpack_from("<I", data, 8 + header_size + 4 * i)[0] + 8 + strings_start
+        def read_len(pos):
+            first = data[pos]
+            if first < 0x80:
+                return first, 1
+            return ((first & 0x7f) << 8) | data[pos + 1], 2
+        _, n = read_len(p)
+        p += n
+        byte_len, n = read_len(p)
+        p += n
+        strings.append(data[p:p + byte_len].decode("utf-8", "replace"))
+    return strings
 
 def patch(data):
     b = bytearray(data)
     if struct.unpack_from("<H", b, 0)[0] != 0x0003:
         raise SystemExit("Not a binary Android XML document")
+    strings = read_string_pool(b)
+    try:
+        image_view_name = strings.index("ImageView")
+        id_name = strings.index("id")
+        background_name = strings.index("background")
+    except ValueError:
+        raise SystemExit("Required XML names are missing from modern layout")
 
     off = 8
     target = None
@@ -25,24 +49,23 @@ def patch(data):
         if typ == 0x0102:  # RES_XML_START_ELEMENT_TYPE
             name = struct.unpack_from("<I", b, off + 20)[0]
             attr_start, attr_size, attr_count = struct.unpack_from("<HHH", b, off + 24)
-            if name == 56:  # ImageView in this compiled layout's string pool
+            if name == image_view_name:
                 attrs = off + 16 + attr_start
                 has_background = False
                 has_id = False
-                already_used = False
                 for i in range(attr_count):
                     a = attrs + i * attr_size
-                    ns, aname, raw = struct.unpack_from("<III", b, a)
+                    ns, attr_name, raw = struct.unpack_from("<III", b, a)
                     value_size, res0, value_type, value_data = struct.unpack_from("<HBBI", b, a + 12)
-                    if aname == 13:  # android:background in this layout's string pool
+                    if ns == ANDROID_NS and attr_name == background_name:
                         has_background = True
-                    if aname == 6:   # android:id
+                    if ns == ANDROID_NS and attr_name == id_name:
                         has_id = True
                         if value_type == 0x01 and value_data == NEW_ID:
-                            already_used = True
+                            return bytes(b)
+                # In this layout, the first ImageView with android:background is
+                # the common_panel_dark layer directly above background_panel.
                 if has_background and not has_id:
-                    if already_used:
-                        return bytes(b)
                     target = (off, attr_start, attr_size, attr_count)
                     break
         off += size
@@ -52,7 +75,7 @@ def patch(data):
 
     off, attr_start, attr_size, attr_count = target
     attrs = off + 16 + attr_start
-    attr = struct.pack("<IIIHBBI", ANDROID_NS, ANDROID_ID_ATTR, 0xffffffff, 8, 0, 1, NEW_ID)
+    attr = struct.pack("<IIIHBBI", ANDROID_NS, id_name, 0xffffffff, 8, 0, 1, NEW_ID)
     insert_at = attrs + attr_count * attr_size
     b[insert_at:insert_at] = attr
     struct.pack_into("<H", b, off + 28, attr_count + 1)
