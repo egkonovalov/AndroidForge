@@ -23,9 +23,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m pip install --user --break-system-packages gdown
-          "$HOME/.local/bin/gdown" "16QSwMyHMZmH8FVJahhC_6YSoyeMeBhyv" -O baseline.apk
-          echo "316a2925cc1955e624bc9a3437403a4d91883d05c8014551baa2284c258eb2c0  baseline.apk" | sha256sum -c -
+          curl --fail --location --retry 3 \
+            "https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-reference-v1/HTC-WeatherClock-leading-zero-setting-ru.apk" \
+            --output baseline.apk
+          echo "6955e4b29e4a48ef396a85f272d663154eefc30c382d095d3d2eca49aca103e9  baseline.apk" | sha256sum -c -
       - name: Decode APK
         run: |
           set -euo pipefail
