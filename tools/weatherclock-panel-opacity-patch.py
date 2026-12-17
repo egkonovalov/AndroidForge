@@ -32,6 +32,27 @@ if "classicPanelOpacity" not in s:
     return v0
 .end method
 
+.method public static applyClassicPanelOpacity(Landroid/content/Context;Landroid/widget/RemoteViews;)V
+    .locals 4
+    if-eqz p0, :done
+    if-eqz p1, :done
+    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->classic(Landroid/content/Context;)Z
+    move-result v0
+    if-eqz v0, :done
+    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->classicPanelOpacity(Landroid/content/Context;)I
+    move-result v0
+    int-to-float v0, v0
+    const/high16 v1, 0x42c80000
+    div-float/2addr v0, v1
+    const-string v1, "setAlpha"
+    sget v2, Lcom/htc/widget/weatherclock/sub/R$id;->action_divider:I
+    invoke-virtual {p1, v2, v1, v0}, Landroid/widget/RemoteViews;->setFloat(ILjava/lang/String;F)V
+    sget v2, Lcom/htc/widget/weatherclock/sub/R$id;->notification_main_column:I
+    invoke-virtual {p1, v2, v1, v0}, Landroid/widget/RemoteViews;->setFloat(ILjava/lang/String;F)V
+    :done
+    return-void
+.end method
+
 .method public static refreshClassicPanelWidget(Landroid/content/Context;)V
     .locals 1
     if-eqz p0, :done
