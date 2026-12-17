@@ -30,6 +30,10 @@ def method_edit(rel, signature, edit):
     if end < 0:
         raise SystemExit(f"Unterminated method: {rel} :: {signature}")
     body = src[start:end]
+    if signature == ".method private build()V":
+        print("SETTINGS_BUILD_METHOD_BEGIN")
+        print(body)
+        print("SETTINGS_BUILD_METHOD_END")
     changed = edit(body)
     if changed == body:
         raise SystemExit(f"No change made: {rel} :: {signature}")
