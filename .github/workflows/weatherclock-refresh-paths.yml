@@ -1,0 +1,41 @@
+name: Inspect WeatherClock update paths
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download immutable baseline and verify
+        run: |
+          curl --fail --location --retry 4 --retry-all-errors "https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-reference-v1/HTC-WeatherClock-leading-zero-setting-ru.apk" -o baseline.apk
+          echo "6955e4b29e4a48ef396a85f272d663154eefc30c382d095d3d2eca49aca103e9  baseline.apk" | sha256sum -c -
+      - name: Decode and collect complete refresh path sources
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool
+          apktool d -f -r baseline.apk -o decoded
+          mkdir -p inspect
+          for f in \
+            smali/com/htc/widget/weatherclock/util/WidgetView.smali \
+            smali/com/htc/widget/weatherclock/util/WidgetBase.smali \
+            smali/com/htc/widget/weatherclock/util/WidgetReceiver.smali \
+            smali/com/htc/widget/weatherclock/util/WidgetConfigure\$ConfigureTask.smali \
+            smali/com/htc/widget/weatherclock/util/WeatherBase.smali \
+            smali/com/htc/widget/weatherclock/WeatherClock4x2.smali \
+            smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali \
+            smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewDual.smali; do
+            if [ -f "decoded/$f" ]; then mkdir -p "inspect/$(dirname "$f")"; cp "decoded/$f" "inspect/$f"; fi
+          done
+          grep -RniE 'updateAppWidget|partiallyUpdateAppWidget|notifyAppWidgetViewDataChanged|getAllViews|getRemoteViews|setFloat|setAlpha|updateWeather|setWeatherClick|onReceive|apply\(' decoded/smali decoded/smali_classes2 decoded/smali_classes3 2>/dev/null > inspect/calls.txt || true
+          grep -RniE 'updateAppWidget|partiallyUpdateAppWidget|notifyAppWidgetViewDataChanged|getAllViews|getRemoteViews|setFloat|setAlpha|updateWeather|setWeatherClick|onReceive' decoded/smali/com/htc/widget/weatherclock/util decoded/smali/com/htc/widget/weatherclock/WeatherClock4x2.smali > inspect/util-calls.txt || true
+          tar -czf weatherclock-refresh-paths.tar.gz inspect
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weatherclock-refresh-paths
+          path: weatherclock-refresh-paths.tar.gz
+          retention-days: 7
