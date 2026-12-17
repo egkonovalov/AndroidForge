@@ -140,8 +140,8 @@ if "applyClassicPanelOpacity" not in s:
 """
     s = s.replace(".method public getAllViews(Lcom/htc/widget/weatherclock/util/WidgetData;)Landroid/widget/RemoteViews;", helper + ".method public getAllViews(Lcom/htc/widget/weatherclock/util/WidgetData;)Landroid/widget/RemoteViews;")
     import re
-    pattern = r'(    invoke-virtual \\{p0\\}, Lcom/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle;->getRemoteViews\\(\\)Landroid/widget/RemoteViews;\\s+move-result-object v0)'
-    replacement = r'\\1' + "\\n\\n    invoke-direct {p0, v0}, Lcom/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle;->applyClassicPanelOpacity(Landroid/widget/RemoteViews;)V"
+    pattern = r'(    invoke-virtual \{p0\}, Lcom/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle;->getRemoteViews\(\)Landroid/widget/RemoteViews;\s+move-result-object v0)'
+    replacement = r'\1' + "\n\n    invoke-direct {p0, v0}, Lcom/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle;->applyClassicPanelOpacity(Landroid/widget/RemoteViews;)V"
     s, count = re.subn(pattern, replacement, s)
     if count != 2:
         raise SystemExit(f"Expected two RemoteViews creation blocks, found {count}")
