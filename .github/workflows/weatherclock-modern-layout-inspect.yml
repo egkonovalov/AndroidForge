@@ -1,0 +1,34 @@
+name: Inspect WeatherClock modern widget layouts
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode immutable baseline
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 4 --retry-all-errors "https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-reference-v1/HTC-WeatherClock-leading-zero-setting-ru.apk" -o baseline.apk
+          echo "6955e4b29e4a48ef396a85f272d663154eefc30c382d095d3d2eca49aca103e9  baseline.apk" | sha256sum -c -
+          sudo apt-get update
+          sudo apt-get install -y apktool
+          apktool d -f -r baseline.apk -o decoded
+      - name: Collect modern widget layouts and routing
+        run: |
+          set -euo pipefail
+          mkdir -p inspect
+          find decoded/res -type f -name '*weather*clock*4x2*.xml' -exec cp --parents {} inspect/ \;
+          cp decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali inspect/
+          cp decoded/smali/com/htc/widget/weatherclock/util/WidgetView.smali inspect/
+          cp decoded/smali/com/htc/widget/weatherclock/util/WeatherClock.smali inspect/
+          cp decoded/smali/com/htc/widget/weatherclock/WeatherClock4x2.smali inspect/ 2>/dev/null || true
+          tar -czf weatherclock-modern-layout-inspect.tar.gz inspect
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weatherclock-modern-layout-inspect
+          path: weatherclock-modern-layout-inspect.tar.gz
+          retention-days: 7
