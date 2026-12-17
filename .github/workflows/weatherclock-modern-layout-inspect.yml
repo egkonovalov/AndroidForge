@@ -1,5 +1,8 @@
 name: Inspect WeatherClock modern widget layouts
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/weatherclock-modern-layout-inspect.yml']
   workflow_dispatch:
 permissions:
   contents: read
