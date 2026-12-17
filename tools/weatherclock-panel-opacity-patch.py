@@ -208,3 +208,52 @@ listener.write_text(""".class public final Lcom/htc/widget/weatherclock/openmete
 """)
 
 print("Applied classic panel opacity patch.")
+
+# Preserve the selected opacity on every partial widget refresh.  These paths
+# bypass WidgetView and otherwise replace the alpha action with default state.
+def inject(path, anchor, replacement):
+    p = ROOT / path
+    s = p.read_text()
+    if replacement.strip() in s:
+        return
+    if anchor not in s:
+        raise SystemExit(f"PATCH FAILED: refresh anchor missing in {path}: {anchor!r}")
+    p.write_text(s.replace(anchor, replacement, 1))
+
+ticker = "smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali"
+inject(ticker,
+"""    aget v4, v1, v2
+    invoke-static {v0, v4, v3}, Lcom/htc/widget/weatherclock/openmeteo/WidgetLog;->partial(Landroid/appwidget/AppWidgetManager;ILandroid/widget/RemoteViews;)V""",
+"""    invoke-static {p0, v3}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyClassicPanelOpacity(Landroid/content/Context;Landroid/widget/RemoteViews;)V
+    aget v4, v1, v2
+    invoke-static {v0, v4, v3}, Lcom/htc/widget/weatherclock/openmeteo/WidgetLog;->partial(Landroid/appwidget/AppWidgetManager;ILandroid/widget/RemoteViews;)V""")
+inject(ticker,
+"""    aget v6, v1, v4
+    invoke-static {v0, v6, v5}, Lcom/htc/widget/weatherclock/openmeteo/WidgetLog;->partial(Landroid/appwidget/AppWidgetManager;ILandroid/widget/RemoteViews;)V""",
+"""    invoke-static {p0, v5}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyClassicPanelOpacity(Landroid/content/Context;Landroid/widget/RemoteViews;)V
+    aget v6, v1, v4
+    invoke-static {v0, v6, v5}, Lcom/htc/widget/weatherclock/openmeteo/WidgetLog;->partial(Landroid/appwidget/AppWidgetManager;ILandroid/widget/RemoteViews;)V""")
+# rebuildWidget() constructs a fresh RemoteViews for both full and partial updates.
+anchor = """    check-cast v0, Landroid/widget/RemoteViews;
+
+    .line 997
+    if-eqz v0, :cond_3"""
+replacement = """    check-cast v0, Landroid/widget/RemoteViews;
+
+    .line 996
+    invoke-static {p0, v0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyClassicPanelOpacity(Landroid/content/Context;Landroid/widget/RemoteViews;)V
+
+    .line 997
+    if-eqz v0, :cond_3"""
+inject(ticker, anchor, replacement)
+
+iconfx = "smali_classes3/com/htc/widget/weatherclock/openmeteo/IconFx.smali"
+inject(iconfx,
+"""    aget v3, p0, v2
+    invoke-static {v0, v3, p1}, Lcom/htc/widget/weatherclock/openmeteo/WidgetLog;->partial(Landroid/appwidget/AppWidgetManager;ILandroid/widget/RemoteViews;)V""",
+"""    aget v3, p0, v2
+    invoke-static {p0, p1}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyClassicPanelOpacity(Landroid/content/Context;Landroid/widget/RemoteViews;)V
+    invoke-static {v0, v3, p1}, Lcom/htc/widget/weatherclock/openmeteo/WidgetLog;->partial(Landroid/appwidget/AppWidgetManager;ILandroid/widget/RemoteViews;)V""")
+# Note: IconFx.push() reuses p0 as a widget-id array after the AppWidgetManager
+# query, so its Context argument is overwritten. Use the original Context saved
+# before that query in a dedicated local register instead.
