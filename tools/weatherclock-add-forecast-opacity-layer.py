@@ -63,7 +63,7 @@ def patch(data):
     if struct.unpack_from("<H", b, 0)[0] != 0x0003:
         raise SystemExit("Forecast layout is not binary Android XML")
     strings = string_pool(b)
-    names = {n: strings.index(n) for n in ("FrameLayout", "LinearLayout", "forecast_row", "background", "layout_gravity")}
+    names = {n: strings.index(n) for n in ("FrameLayout", "background", "layout_gravity", "id")}
     stack = []
     row_off = parent_off = None
     off = 8
@@ -73,7 +73,17 @@ def patch(data):
             raise SystemExit("Malformed binary XML chunk")
         if typ == 0x0102:
             name_idx = struct.unpack_from("<I", b, off + 20)[0]
-            if name_idx == names["forecast_row"]:
+            astart, asize, acount = attr_records(b, off)
+            is_forecast_row = False
+            for ai in range(acount):
+                a = astart + ai * asize
+                ns, aname, raw = struct.unpack_from("<III", b, a)
+                vtype = b[a + 15]
+                vdata = struct.unpack_from("<I", b, a + 16)[0]
+                if ns == ANDROID_NS and aname == names["id"] and vtype == 0x01 and vdata == 0x7f110227:
+                    is_forecast_row = True
+                    break
+            if is_forecast_row:
                 if not stack or stack[-1][0] != names["FrameLayout"]:
                     raise SystemExit("forecast_row is not directly inside expected FrameLayout")
                 row_off = off
