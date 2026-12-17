@@ -44,6 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           apktool b -r decoded -o HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk
+          python3 tools/weatherclock-add-panel-layer-id.py
           unzip -t HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk
           apktool d -f HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk -o verify-rebuilt
           grep -q 'classic_panel_opacity' verify-rebuilt/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali
