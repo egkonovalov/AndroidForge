@@ -40,9 +40,12 @@ jobs:
       - name: Decode baseline
         run: apktool d -f -r baseline.apk -o decoded
 
+      - name: Decode resources for forecast inspection
+        run: apktool d -f baseline.apk -o decoded-inspect
+
       - name: Inspect five-day forecast layout and update paths
         run: |
-          python3 tools/inspect-weatherclock-forecast.py
+          DECODE_ROOT=decoded-inspect python3 tools/inspect-weatherclock-forecast.py
       - name: Upload forecast inspection
         uses: actions/upload-artifact@v4
         with:
