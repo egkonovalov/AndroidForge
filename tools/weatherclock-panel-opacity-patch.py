@@ -70,7 +70,7 @@ edit(settings, anchor, """    invoke-direct {p0}, Lcom/htc/widget/weatherclock/o
 """ + anchor)
 p = ROOT / settings
 s = p.read_text()
-if "appendClassicPanelOpacityRow" not in s:
+if ".method private appendClassicPanelOpacityRow()V" not in s:
     method = """
 .method private appendClassicPanelOpacityRow()V
     .locals 5
