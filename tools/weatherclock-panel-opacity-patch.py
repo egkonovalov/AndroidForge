@@ -60,7 +60,7 @@ if "classicPanelOpacity" not in s:
 .end method
 
 """
-    s = s.replace(".end class", methods + ".end class")
+    s = s + "\\n" + methods
     p.write_text(s)
 
 settings = "smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherSettingsActivity.smali"
@@ -138,15 +138,20 @@ if "applyClassicPanelOpacity" not in s:
 .end method
 
 """
-    s = s.replace(".method private getAmPmResource(I)I", helper + ".method private getAmPmResource(I)I")
-    marker = """    invoke-virtual {p0}, Lcom/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle;->getContext()Landroid/content/Context;
+    s = s.replace(".method public getAllViews(Lcom/htc/widget/weatherclock/util/WidgetData;)Landroid/widget/RemoteViews;", helper + ".method public getAllViews(Lcom/htc/widget/weatherclock/util/WidgetData;)Landroid/widget/RemoteViews;")
+    markers = [
+        """    invoke-virtual {p0}, Lcom/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle;->getRemoteViews()Landroid/widget/RemoteViews;
+    move-result-object v0
+    invoke-virtual {p0}, Lcom/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle;->getContext()Landroid/content/Context;
     move-result-object v1
-    invoke-static {v1, v0}, Lcom/htc/widget/weatherclock/openmeteo/WeatherBar;->apply(Landroid/content/Context;Landroid/widget/RemoteViews;)V"""
-    replacement = """    invoke-direct {p0, v0}, Lcom/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle;->applyClassicPanelOpacity(Landroid/widget/RemoteViews;)V
+    invoke-static {v1, v0}, Lcom/htc/widget/weatherclock/openmeteo/WeatherBar;->apply(Landroid/content/Context;Landroid/widget/RemoteViews;)V""",
+    ]
+    for marker in markers:
+        if s.count(marker) != 2:
+            raise SystemExit(f"Expected two RemoteViews creation blocks, found {s.count(marker)}")
+        replacement = """    invoke-direct {p0, v0}, Lcom/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle;->applyClassicPanelOpacity(Landroid/widget/RemoteViews;)V
 """ + marker
-    if s.count(marker) != 2:
-        raise SystemExit(f"Expected 2 RemoteViews return markers, found {s.count(marker)}")
-    s = s.replace(marker, replacement)
+        s = s.replace(marker, replacement)
     p.write_text(s)
 
 listener = ROOT / "smali_classes3/com/htc/widget/weatherclock/openmeteo/ClassicPanelOpacityListener.smali"
