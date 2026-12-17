@@ -33,48 +33,45 @@ if "classicPanelOpacity" not in s:
 .end method
 
 .method public static applyClassicPanelOpacity(Landroid/content/Context;Landroid/widget/RemoteViews;)V
-    .locals 8
+    .locals 4
     if-eqz p0, :done
     if-eqz p1, :done
     invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->classic(Landroid/content/Context;)Z
     move-result v0
+    if-eqz v0, :done
     invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->classicPanelOpacity(Landroid/content/Context;)I
-    move-result v1
-    int-to-float v2, v1
-    const/high16 v3, 0x42c80000
-    div-float/2addr v2, v3
-    const-string v3, "setAlpha"
-    sget v4, Lcom/htc/widget/weatherclock/sub/R$id;->action_divider:I
-    invoke-virtual {p1, v4, v3, v2}, Landroid/widget/RemoteViews;->setFloat(ILjava/lang/String;F)V
-    if-eqz v0, :modern
-    sget v4, Lcom/htc/widget/weatherclock/sub/R$id;->notification_main_column:I
-    invoke-virtual {p1, v4, v3, v2}, Landroid/widget/RemoteViews;->setFloat(ILjava/lang/String;F)V
-    goto :done
-    :modern
-    mul-int/lit16 v3, v1, 0xff
-    div-int/lit8 v3, v3, 0x64
-    move-object v0, p1
-    sget v1, Lcom/htc/widget/weatherclock/sub/R$id;->forecast_row:I
-    const/4 v2, 0x1
-    const/4 v4, -0x1
-    const/4 v5, 0x0
-    const/4 v6, -0x1
-    invoke-virtual/range {v0 .. v6}, Landroid/widget/RemoteViews;->setDrawableParameters(IZIILandroid/graphics/PorterDuff$Mode;I)V
+    move-result v0
+    int-to-float v0, v0
+    const/high16 v1, 0x42c80000
+    div-float/2addr v0, v1
+    const-string v1, "setAlpha"
+    sget v2, Lcom/htc/widget/weatherclock/sub/R$id;->action_divider:I
+    invoke-virtual {p1, v2, v1, v0}, Landroid/widget/RemoteViews;->setFloat(ILjava/lang/String;F)V
+    sget v2, Lcom/htc/widget/weatherclock/sub/R$id;->notification_main_column:I
+    invoke-virtual {p1, v2, v1, v0}, Landroid/widget/RemoteViews;->setFloat(ILjava/lang/String;F)V
     :done
     return-void
 .end method
 
 .method public static refreshClassicPanelWidget(Landroid/content/Context;)V
-    .locals 11
+    .locals 7
     if-eqz p0, :done
+    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->classic(Landroid/content/Context;)Z
+    move-result v0
+    if-eqz v0, :done
+    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->classicPanelOpacity(Landroid/content/Context;)I
+    move-result v0
+    int-to-float v0, v0
+    const/high16 v1, 0x42c80000
+    div-float/2addr v0, v1
     invoke-static {p0}, Landroid/appwidget/AppWidgetManager;->getInstance(Landroid/content/Context;)Landroid/appwidget/AppWidgetManager;
     move-result-object v1
     new-instance v2, Landroid/content/ComponentName;
     const-class v3, Lcom/htc/widget/weatherclock/WeatherClock4x2;
     invoke-direct {v2, p0, v3}, Landroid/content/ComponentName;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
     invoke-virtual {v1, v2}, Landroid/appwidget/AppWidgetManager;->getAppWidgetIds(Landroid/content/ComponentName;)[I
-    move-result-object v10
-    array-length v4, v10
+    move-result-object v3
+    array-length v4, v3
     if-lez v4, :done
     invoke-virtual {p0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
     move-result-object v4
@@ -82,41 +79,12 @@ if "classicPanelOpacity" not in s:
     move-result v5
     new-instance v6, Landroid/widget/RemoteViews;
     invoke-direct {v6, v4, v5}, Landroid/widget/RemoteViews;-><init>(Ljava/lang/String;I)V
-    move-object v3, v6
-    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->classic(Landroid/content/Context;)Z
-    move-result v0
-    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->classicPanelOpacity(Landroid/content/Context;)I
-    move-result v0
-    int-to-float v0, v0
-    const/high16 v7, 0x42c80000
-    div-float/2addr v0, v7
-    const-string v7, "setAlpha"
-    sget v2, Lcom/htc/widget/weatherclock/sub/R$id;->action_divider:I
-    invoke-virtual {v3, v2, v7, v0}, Landroid/widget/RemoteViews;->setFloat(ILjava/lang/String;F)V
-    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->classic(Landroid/content/Context;)Z
-    move-result v0
-    if-eqz v0, :modern
-    sget v2, Lcom/htc/widget/weatherclock/sub/R$id;->notification_main_column:I
-    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->classicPanelOpacity(Landroid/content/Context;)I
-    move-result v0
-    int-to-float v0, v0
-    const/high16 v7, 0x42c80000
-    div-float/2addr v0, v7
-    invoke-virtual {v3, v2, v7, v0}, Landroid/widget/RemoteViews;->setFloat(ILjava/lang/String;F)V
-    goto :update
-    :modern
-    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->classicPanelOpacity(Landroid/content/Context;)I
-    move-result v6
-    mul-int/lit16 v6, v6, 0xff
-    div-int/lit8 v6, v6, 0x64
-    sget v4, Lcom/htc/widget/weatherclock/sub/R$id;->forecast_row:I
-    const/4 v5, 0x1
-    const/4 v7, -0x1
-    const/4 v8, 0x0
-    const/4 v9, -0x1
-    invoke-virtual/range {v3 .. v9}, Landroid/widget/RemoteViews;->setDrawableParameters(IZIILandroid/graphics/PorterDuff$Mode;I)V
-    :update
-    invoke-virtual {v1, v10, v3}, Landroid/appwidget/AppWidgetManager;->partiallyUpdateAppWidget([ILandroid/widget/RemoteViews;)V
+    const-string v4, "setAlpha"
+    sget v5, Lcom/htc/widget/weatherclock/sub/R$id;->action_divider:I
+    invoke-virtual {v6, v5, v4, v0}, Landroid/widget/RemoteViews;->setFloat(ILjava/lang/String;F)V
+    sget v5, Lcom/htc/widget/weatherclock/sub/R$id;->notification_main_column:I
+    invoke-virtual {v6, v5, v4, v0}, Landroid/widget/RemoteViews;->setFloat(ILjava/lang/String;F)V
+    invoke-virtual {v1, v3, v6}, Landroid/appwidget/AppWidgetManager;->partiallyUpdateAppWidget([ILandroid/widget/RemoteViews;)V
     :done
     return-void
 .end method
