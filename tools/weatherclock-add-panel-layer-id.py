@@ -75,6 +75,48 @@ def patch(data):
         struct.pack_into("<I",b,off+4,node_size+20)
         struct.pack_into("<I",b,4,len(b))
     return bytes(b)
+def patch_modern(data):
+    """Give the modern 4x2 panel's dark overlay the same stable ID."""
+    b=bytearray(data)
+    if struct.unpack_from("<H",b,0)[0] != 0x0003:
+        raise SystemExit("Not a binary Android XML document")
+    off=8
+    target=None
+    while off < len(b):
+        typ, hs, size = struct.unpack_from("<HHI",b,off)
+        if typ == 0x0102:
+            name=struct.unpack_from("<I",b,off+20)[0]
+            ast,asz,ac=struct.unpack_from("<HHH",b,off+24)
+            attrs=off+16+ast
+            if name == 56:
+                already=False
+                has_panel_background=False
+                for i in range(ac):
+                    a=attrs+i*asz
+                    ans,aname,raw=struct.unpack_from("<III",b,a)
+                    vsize,res0,vtype,vdata=struct.unpack_from("<HBBI",b,a+12)
+                    if aname == ANDROID_ID_ATTR and vtype == 0x01 and vdata == NEW_ID:
+                        already=True
+                    if aname == 13 and vtype == 0x01 and vdata == 0x7f020680:
+                        has_panel_background=True
+                if already:
+                    return bytes(b)
+                if has_panel_background:
+                    target=(off,ast,asz,ac)
+                    break
+        off += size
+    if target is None:
+        raise SystemExit("Could not identify modern 4x2 dark panel ImageView")
+    off,ast,asz,ac=target
+    attr=struct.pack("<IIIHBBI",ANDROID_NS,ANDROID_ID_ATTR,0xffffffff,8,0,1,NEW_ID)
+    insert_at=off+16+ast+ac*asz
+    b[insert_at:insert_at]=attr
+    struct.pack_into("<H",b,off+24+4,ac+1)
+    node_size=struct.unpack_from("<I",b,off+4)[0]
+    struct.pack_into("<I",b,off+4,node_size+20)
+    struct.pack_into("<I",b,4,len(b))
+    return bytes(b)
+
 tmp=APK+".tmp"
 with zipfile.ZipFile(APK,"r") as zin, zipfile.ZipFile(tmp,"w") as zout:
     found=False
@@ -82,6 +124,8 @@ with zipfile.ZipFile(APK,"r") as zin, zipfile.ZipFile(tmp,"w") as zout:
         payload=zin.read(item.filename)
         if item.filename==ENTRY:
             payload=patch(payload); found=True
+        elif item.filename==MODERN_ENTRY:
+            payload=patch_modern(payload)
         zout.writestr(item,payload)
 if not found: raise SystemExit("Layout entry missing from APK")
 os.replace(tmp,APK)
@@ -89,4 +133,4 @@ with zipfile.ZipFile(APK) as z:
     data=z.read(ENTRY)
     # Verify the newly assigned ID is present as a typed reference.
     if struct.pack("<I",NEW_ID) not in data: raise SystemExit("Inserted view ID not found")
-print("Added action_divider and five-day forecast background IDs.")
+print("Added panel IDs to classic and modern 4x2 layouts.")
