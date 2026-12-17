@@ -1,0 +1,36 @@
+name: Audit WeatherClock opacity patch
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download immutable baseline and verify
+        run: |
+          curl --fail --location --retry 4 --retry-all-errors "https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-reference-v1/HTC-WeatherClock-leading-zero-setting-ru.apk" -o baseline.apk
+          echo "6955e4b29e4a48ef396a85f272d663154eefc30c382d095d3d2eca49aca103e9  baseline.apk" | sha256sum -c -
+      - name: Decode and apply patch
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool python3
+          apktool d -f -r baseline.apk -o decoded
+          python3 tools/weatherclock-panel-opacity-patch.py
+      - name: Collect patched classes for audit
+        run: |
+          set -euo pipefail
+          mkdir -p audit
+          cp decoded/smali/com/htc/widget/weatherclock/util/WidgetView.smali audit/
+          cp decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali audit/
+          cp decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/{FlipStyle,WeatherSettingsActivity,ClassicPanelOpacityListener,IconFx,WeatherAnim}.smali audit/
+          tar -czf weatherclock-opacity-smali-audit.tar.gz -C audit .
+          grep -n -A28 'method public onProgressChanged' audit/ClassicPanelOpacityListener.smali
+          grep -n -A55 'method private appendClassicPanelOpacityRow' audit/WeatherSettingsActivity.smali
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weatherclock-opacity-smali-audit
+          path: weatherclock-opacity-smali-audit.tar.gz
+          retention-days: 7
