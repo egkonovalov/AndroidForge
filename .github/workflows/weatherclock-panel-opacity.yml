@@ -83,3 +83,5 @@ jobs:
           name: weatherclock-classic-panel-opacity-unsigned
           path: HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk
           retention-days: 14
+
+# Rebuild after opacity setting label update.
