@@ -35,7 +35,7 @@ jobs:
           sudo apt-get install -y apktool python3
 
       - name: Decode baseline
-        run: apktool d -f baseline.apk -o decoded
+        run: apktool d -f -r baseline.apk -o decoded
 
       - name: Apply opacity patch
         run: python3 tools/weatherclock-panel-opacity-patch.py
@@ -43,7 +43,7 @@ jobs:
       - name: Rebuild unsigned APK
         run: |
           set -euo pipefail
-          apktool b --no-res decoded -o HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk
+          apktool b -r decoded -o HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk
           unzip -t HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk
           apktool d -f HTC-WeatherClock-classic-panel-opacity-ru-unsigned.apk -o verify-rebuilt
           grep -q 'classic_panel_opacity' verify-rebuilt/smali_classes3/com/htc/widget/weatherclock/openmeteo/FlipStyle.smali
