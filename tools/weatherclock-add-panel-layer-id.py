@@ -20,7 +20,7 @@ def patch(data):
             if name == 52 and ac == 5:
                 attrs=off+16+ast
                 first=struct.unpack_from("<III",b,attrs)
-                if first[1] == 6 and struct.unpack_from("<I",b,attrs+16)[0] == 0x7f110110:
+                if first[1] == 7 and struct.unpack_from("<I",b,attrs+16)[0] == 0x7f020a10:
                     target=(off,hs,size,ast,asz,ac)
                     break
         off += size
