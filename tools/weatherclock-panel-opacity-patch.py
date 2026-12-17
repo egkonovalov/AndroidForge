@@ -142,6 +142,9 @@ if "applyClassicPanelOpacity" not in s:
     markers = [
         """    invoke-virtual {p0}, Lcom/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle;->getRemoteViews()Landroid/widget/RemoteViews;
     move-result-object v0
+
+    invoke-direct {p0, v0}, Lcom/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle;->applyClassicPanelOpacity(Landroid/widget/RemoteViews;)V
+
     invoke-virtual {p0}, Lcom/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle;->getContext()Landroid/content/Context;
     move-result-object v1
     invoke-static {v1, v0}, Lcom/htc/widget/weatherclock/openmeteo/WeatherBar;->apply(Landroid/content/Context;Landroid/widget/RemoteViews;)V""",
