@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'tools/weatherclock-panel-opacity-patch.py'
+      - 'tools/weatherclock-add-panel-layer-id.py'
       - '.github/workflows/weatherclock-panel-opacity.yml'
   workflow_dispatch:
 
@@ -35,7 +36,7 @@ jobs:
           sudo apt-get install -y apktool python3
 
       - name: Decode baseline
-        run: apktool d -f baseline.apk -o decoded
+        run: apktool d -f -r baseline.apk -o decoded
 
       - name: Apply opacity patch
         run: python3 tools/weatherclock-panel-opacity-patch.py
