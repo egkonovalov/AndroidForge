@@ -246,9 +246,15 @@ inject(ticker, anchor, replacement)
 iconfx = "smali_classes3/com/htc/widget/weatherclock/openmeteo/IconFx.smali"
 p = ROOT / iconfx
 s = p.read_text()
-if "move-object v4, p0" not in s:
-    s = s.replace(".method private static push(Landroid/content/Context;Landroid/widget/RemoteViews;)V\n    .locals 4",
-                  ".method private static push(Landroid/content/Context;Landroid/widget/RemoteViews;)V\n    .locals 5\n    move-object v4, p0", 1)
+push_sig = ".method private static push(Landroid/content/Context;Landroid/widget/RemoteViews;)V"
+push_start = s.index(push_sig)
+push_end = s.index(".end method", push_start)
+push_method = s[push_start:push_end]
+if "move-object v4, p0" not in push_method:
+    if ".locals 4" not in push_method:
+        raise SystemExit("PATCH FAILED: IconFx.push locals anchor missing")
+    push_method = push_method.replace(".locals 4", ".locals 5\n    move-object v4, p0", 1)
+    s = s[:push_start] + push_method + s[push_end:]
 anchor = """    invoke-static {v0, v3, p1}, Lcom/htc/widget/weatherclock/openmeteo/WidgetLog;->partial(Landroid/appwidget/AppWidgetManager;ILandroid/widget/RemoteViews;)V"""
 repl = """    invoke-static {v4, p1}, Lcom/htc/widget/weatherclock/openmeteo/FlipStyle;->applyClassicPanelOpacity(Landroid/content/Context;Landroid/widget/RemoteViews;)V
     invoke-static {v0, v3, p1}, Lcom/htc/widget/weatherclock/openmeteo/WidgetLog;->partial(Landroid/appwidget/AppWidgetManager;ILandroid/widget/RemoteViews;)V"""
