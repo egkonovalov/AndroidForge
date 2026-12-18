@@ -27,6 +27,21 @@ jobs:
           set -euo pipefail
           java -jar apktool.jar d -f --keep-broken-res baseline.apk -o decoded
           python3 .github/scripts/normalize_mislabeled_png.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          changed = []
+          pattern = re.compile(r'</a\\s+href="[^"]*"\\s*>')
+          for path in Path("decoded/res").rglob("*.xml"):
+              original = path.read_text(encoding="utf-8")
+              fixed, count = pattern.subn("</a>", original)
+              if count:
+                  path.write_text(fixed, encoding="utf-8")
+                  changed.append((str(path), count))
+          print(f"Repaired {sum(n for _, n in changed)} malformed HTML anchor closing tags in {len(changed)} resource XML files.")
+          for name, count in changed:
+              print(f"  {name}: {count}")
+          PY
           python3 .github/scripts/patch_weather_conditions.py
           python3 - <<'PY'
           from pathlib import Path
