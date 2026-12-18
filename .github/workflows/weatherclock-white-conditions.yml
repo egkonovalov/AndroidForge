@@ -22,7 +22,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y apktool
-          apktool d -f -r baseline.apk -o decoded
+          apktool d -f baseline.apk -o decoded
           mkdir -p audit
           grep -RInE 'weather_condition|condition_text|weather_text|textColor|weather.*(desc|condition)|condition.*weather' decoded/res/layout decoded/res/values decoded/res/color > audit/resource-hits.txt || true
           grep -RInE 'setTextColor|setTextAppearance|weather_condition|condition_text|weather_desc|condition' decoded/smali decoded/smali_classes2 decoded/smali_classes3 --include='*.smali' > audit/smali-hits.txt || true
