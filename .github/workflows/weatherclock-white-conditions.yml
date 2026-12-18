@@ -39,3 +39,51 @@ jobs:
           name: weatherclock-white-condition-audit
           path: weatherclock-white-condition-audit.zip
           retention-days: 7
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify immutable reference APK
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 "https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-opacity-reference-v1/HTC-WeatherClock-TransparentBackground-ru.apk" -o baseline.apk
+          echo "433041de9e09b13effe505035a0227f5dce2dd2583650fef2481ccb178223a5b  baseline.apk" | sha256sum -c -
+      - name: Install APK tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool zip
+      - name: Patch only classic weather condition text and build unsigned APK
+        run: |
+          set -euo pipefail
+          apktool d -f baseline.apk -o decoded
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          p = Path("decoded/res/values/styles.xml")
+          tree = ET.parse(p)
+          root = tree.getroot()
+          targets = {"weather_condition", "weather_clock_condition"}
+          found = set()
+          for style in root.findall("style"):
+              if style.get("name") not in targets:
+                  continue
+              found.add(style.get("name"))
+              item = next((x for x in style.findall("item") if x.get("name") == "android:textColor"), None)
+              if item is None:
+                  item = ET.SubElement(style, "item", {"name": "android:textColor"})
+              item.text = "#ffffffff"
+          missing = targets - found
+          if missing:
+              raise SystemExit("Missing styles: " + ", ".join(sorted(missing)))
+          tree.write(p, encoding="utf-8", xml_declaration=True)
+          print("White condition text applied to:", ", ".join(sorted(found)))
+          PY
+          apktool b decoded -o HTC-WeatherClock-White-Conditions-unsigned.apk
+          unzip -t HTC-WeatherClock-White-Conditions-unsigned.apk
+          sha256sum HTC-WeatherClock-White-Conditions-unsigned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HTC-WeatherClock-White-Conditions-unsigned
+          path: HTC-WeatherClock-White-Conditions-unsigned.apk
+          retention-days: 14
