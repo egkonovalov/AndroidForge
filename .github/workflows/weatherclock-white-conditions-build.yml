@@ -31,7 +31,7 @@ jobs:
           from pathlib import Path
           import re
           changed = []
-          pattern = re.compile(r'</a\\s+href="[^"]*"\\s*>')
+          pattern = re.compile(r'</a[ \\t]+href="[^"]*"[ \\t]*>')
           for path in Path("decoded/res").rglob("*.xml"):
               original = path.read_text(encoding="utf-8")
               fixed, count = pattern.subn("</a>", original)
