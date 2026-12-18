@@ -71,6 +71,32 @@ jobs:
           python3 scripts/replace_apk_dex.py with-classes2.apk classes.dex HTC-WeatherClock-midnight-refresh-experimental-unsigned.apk classes.dex
           unzip -t HTC-WeatherClock-midnight-refresh-experimental-unsigned.apk
           sha256sum HTC-WeatherClock-midnight-refresh-experimental-unsigned.apk
+      - name: Re-decode final APK and audit protected bytecode
+        run: |
+          set -euo pipefail
+          apktool d -f HTC-WeatherClock-midnight-refresh-experimental-unsigned.apk -o final-check
+          BASE=final-check/smali_classes2/com/htc/widget/weatherclock/openmeteo
+          sha256sum "$BASE/FlipAnim.smali" | diff -u before-flipanim.sha -
+          python3 - <<'PY'
+          from pathlib import Path
+          def method(src, name):
+              lines=src.splitlines()
+              start=next((i for i,line in enumerate(lines) if line.startswith(".method ") and line.split("(",1)[0].endswith(" "+name)), None)
+              if start is None: raise SystemExit("Missing method: "+name)
+              end=next((i for i in range(start+1,len(lines)) if lines[i].strip()==".end method"), None)
+              if end is None: raise SystemExit("Unterminated method: "+name)
+              return "\\n".join(lines[start:end+1])
+          before=Path("before-ticker.smali").read_text()
+          after=Path("final-check/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali").read_text()
+          for name in ("pushTime","catchUpFlips","pushCalendar","schedule"):
+              if method(before,name)!=method(after,name):
+                  raise SystemExit("Final APK changed protected method: "+name)
+          print("Final APK protected methods and FlipAnim are byte-for-byte unchanged.")
+          PY
+          grep -q 'sCalendarPending' "$BASE/FlipClockTicker.smali"
+          grep -q 'postDelayed(Ljava/lang/Runnable;J)Z' "$BASE/FlipClockTicker\\$2.smali"
+          grep -q 'requestCalendarRefresh' final-check/smali/com/htc/widget/weatherclock/util/WidgetReceiver.smali
+          unzip -t HTC-WeatherClock-midnight-refresh-experimental-unsigned.apk
       - name: Upload experimental unsigned APK and audit files
         uses: actions/upload-artifact@v4
         with:
