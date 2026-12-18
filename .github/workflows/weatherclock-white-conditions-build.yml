@@ -47,7 +47,7 @@ jobs:
                   raise SystemExit(f"Expected one condition_text view in {path}, got {changed}")
               path.write_text("".join(lines), encoding="utf-8")
               print("Patched", path)
-
+          PY
           apktool b decoded -o HTC-WeatherClock-White-Conditions-unsigned.apk
           unzip -t HTC-WeatherClock-White-Conditions-unsigned.apk
           sha256sum HTC-WeatherClock-White-Conditions-unsigned.apk
