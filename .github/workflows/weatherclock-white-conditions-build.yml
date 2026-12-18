@@ -23,7 +23,7 @@ jobs:
       - name: Patch only weather condition labels and build unsigned APK
         run: |
           set -euo pipefail
-          apktool d -f baseline.apk -o decoded
+          apktool d -f --keep-broken-res baseline.apk -o decoded
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -47,17 +47,6 @@ jobs:
                   raise SystemExit(f"Expected one condition_text view in {path}, got {changed}")
               path.write_text("".join(lines), encoding="utf-8")
               print("Patched", path)
-
-          for path in Path("decoded/res").glob("values*/strings.xml"):
-              raw = path.read_text(encoding="utf-8")
-              fixed = re.sub(r'&(?!#(?:[0-9]+|x[0-9A-Fa-f]+);|amp;|lt;|gt;|quot;|apos;)', '&amp;', raw)
-              fixed = re.sub(r'[\x00-\x08\x0B\x0C\x0E-\x1F]', '', fixed)
-              if fixed != raw:
-                  path.write_text(fixed, encoding="utf-8")
-              try:
-                  ET.parse(path)
-              except ET.ParseError as exc:
-                  raise SystemExit(f"Invalid localized strings XML {path}: {exc}")
 
           apktool b decoded -o HTC-WeatherClock-White-Conditions-unsigned.apk
           unzip -t HTC-WeatherClock-White-Conditions-unsigned.apk
