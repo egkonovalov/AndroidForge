@@ -1,4 +1,5 @@
 name: Inspect WeatherClock weather condition text
+# Isolated from the immutable reference release; inspection only.
 on:
   push:
     branches: [weatherclock-white-conditions]
