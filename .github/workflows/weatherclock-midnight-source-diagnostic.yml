@@ -1,0 +1,35 @@
+name: Inspect WeatherClock calendar refresh source
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install apktool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool
+      - name: Download immutable reference
+        run: |
+          curl --fail --location --retry 4 --retry-all-errors \
+            "https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-opacity-reference-v1/HTC-WeatherClock-TransparentBackground-ru.apk" \
+            -o reference.apk
+          echo "433041de9e09b13effe505035a0227f5dce2dd2583650fef2481ccb178223a5b  reference.apk" | sha256sum -c -
+      - name: Decode and collect relevant source
+        run: |
+          set -euo pipefail
+          apktool d -f reference.apk -o decoded
+          mkdir -p source-diagnostic
+          find decoded -type f \\( -name 'FlipClockTicker.smali' -o -name 'FlipClockTicker\$2.smali' -o -name 'CalendarEvents.smali' -o -name 'WidgetReceiver.smali' -o -name 'FlipAnim.smali' \\) -print -exec cp --parents {} source-diagnostic/ \\;
+          grep -R -n -E 'refreshCalendarSoon|pushCalendar|loadNext|queryInstances|queryEvents|DATE_CHANGED|USER_PRESENT|SCREEN_ON|isPlaying' source-diagnostic > source-diagnostic/index.txt || true
+          zip -qr weatherclock-source-diagnostic.zip source-diagnostic
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weatherclock-source-diagnostic
+          path: weatherclock-source-diagnostic.zip
+          retention-days: 7
