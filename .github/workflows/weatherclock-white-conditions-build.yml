@@ -19,13 +19,14 @@ jobs:
       - name: Install APK tooling
         run: |
           sudo apt-get update
-          sudo apt-get install -y default-jre-headless zip
+          sudo apt-get install -y default-jre-headless python3-pil zip
           curl -fL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar -o apktool.jar
           echo 'dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423  apktool.jar' | sha256sum -c -
       - name: Patch only weather condition labels and build unsigned APK
         run: |
           set -euo pipefail
           java -jar apktool.jar d -f --keep-broken-res baseline.apk -o decoded
+          python3 .github/scripts/normalize_mislabeled_png.py
           python3 .github/scripts/patch_weather_conditions.py
           java -jar apktool.jar b decoded -o HTC-WeatherClock-White-Conditions-unsigned.apk
           unzip -t HTC-WeatherClock-White-Conditions-unsigned.apk
