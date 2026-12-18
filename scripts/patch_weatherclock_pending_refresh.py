@@ -83,7 +83,7 @@ api = """
     return-void
 .end method
 """
-s = s[:insert_at] + api + s[insert_at:]
+s = s[:insert_at] + api + helper + s[insert_at:]
 
 # Receiver: remember DATE_CHANGED, then resume pending refresh after the normal scheduling path.
 old = """.method public onReceive(Landroid/content/Context;Landroid/content/Intent;)V
@@ -122,38 +122,17 @@ r = once(r, old, new, "WidgetReceiver.onReceive")
 run_start = t.index(".method public run()V")
 run_end = t.index("\n.end method", run_start) + len("\n.end method")
 run = """.method public run()V
-    .locals 3
-
+    .locals 1
     iget-object v0, p0, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker$2;->val$app:Landroid/content/Context;
-    invoke-static {v0}, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->isInteractive(Landroid/content/Context;)Z
-    move-result v1
-    if-eqz v1, :done
-
-    invoke-static {}, Lcom/htc/widget/weatherclock/openmeteo/FlipAnim;->isPlaying()Z
-    move-result v1
-    if-nez v1, :retry
-    sget-boolean v1, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sCatchingUp:Z
-    if-nez v1, :retry
-    sget-boolean v1, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sNeedsCatchup:Z
-    if-nez v1, :retry
-
-    const/4 v1, 0x0
-    sput-boolean v1, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sCalendarPending:Z
-    invoke-static {v0}, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->pushCalendar(Landroid/content/Context;)V
-    return-void
-
-    :retry
-    sget-object v1, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sHandler:Landroid/os/Handler;
-    if-eqz v1, :done
-    const-wide/16 v2, 0x1f4
-    invoke-virtual {v1, p0, v2, v3}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
-
-    :done
+    invoke-static {v0}, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->runPendingCalendarRefresh(Landroid/content/Context;)V
     return-void
 .end method"""
 t = t[:run_start] + run + t[run_end:]
 
 ticker.write_text(s)
 task.write_text(t)
+receiver.write_text(r)
+print("Applied pending calendar refresh patch with private-state access kept in parent class.")
+
 receiver.write_text(r)
 print("Applied minimal pending calendar refresh patch.")
