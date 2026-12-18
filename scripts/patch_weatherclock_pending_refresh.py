@@ -7,10 +7,12 @@ root = Path(sys.argv[1])
 ticker = root / "smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali"
 task = root / "smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker$2.smali"
 receiver = root / "smali/com/htc/widget/weatherclock/util/WidgetReceiver.smali"
+observer = root / "smali_classes2/com/htc/widget/weatherclock/openmeteo/CalendarEvents$1.smali"
 
 s = ticker.read_text()
 t = task.read_text()
 r = receiver.read_text()
+o = observer.read_text()
 
 def once(src, old, new, label):
     n = src.count(old)
@@ -158,8 +160,19 @@ run = """.method public run()V
 .end method"""
 t = t[:run_start] + run + t[run_end:]
 
+# ContentObserver is an independent refresh path; queue the request instead of
+# calling pushCalendar directly, which drops it while a flip is active.
+old_observer = """    iget-object p1, p0, Lcom/htc/widget/weatherclock/openmeteo/CalendarEvents$1;->val$app:Landroid/content/Context;
+
+    invoke-static {p1}, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->pushCalendar(Landroid/content/Context;)V"""
+new_observer = """    iget-object p1, p0, Lcom/htc/widget/weatherclock/openmeteo/CalendarEvents$1;->val$app:Landroid/content/Context;
+
+    invoke-static {p1}, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->requestCalendarRefresh(Landroid/content/Context;)V"""
+o = once(o, old_observer, new_observer, "CalendarEvents$1.onChange")
+
 ticker.write_text(s)
 task.write_text(t)
 receiver.write_text(r)
+observer.write_text(o)
 print("Applied pending calendar refresh patch with private-state access kept in parent class.")
 
