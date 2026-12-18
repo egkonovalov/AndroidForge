@@ -1,6 +1,11 @@
 name: Inspect WeatherClock calendar refresh source
 
 on:
+  push:
+    branches:
+      - weatherclock-midnight-pending-refresh
+    paths:
+      - '.github/workflows/weatherclock-midnight-source-diagnostic.yml'
   workflow_dispatch:
 
 permissions:
