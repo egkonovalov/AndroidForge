@@ -105,6 +105,12 @@ jobs:
           grep -q 'sCalendarPending' "$BASE/FlipClockTicker.smali"
           grep -q 'postDelayed(Ljava/lang/Runnable;J)Z' "$BASE/FlipClockTicker.smali"
           grep -q 'requestCalendarRefresh' final-check/smali/com/htc/widget/weatherclock/util/WidgetReceiver.smali
+          grep -q 'runPendingCalendarRefresh' "$BASE/FlipClockTicker.smali"
+          grep -q 'runPendingCalendarRefresh' $TASK
+          if grep -Eq 's(CatchingUp|NeedsCatchup|Handler|CalendarPending|CalendarRefresh)' $TASK; then
+            echo "Final APK Runnable accesses private ticker fields directly"
+            exit 1
+          fi
           unzip -t HTC-WeatherClock-midnight-refresh-experimental-unsigned.apk
       - name: Upload experimental unsigned APK and audit files
         uses: actions/upload-artifact@v4
