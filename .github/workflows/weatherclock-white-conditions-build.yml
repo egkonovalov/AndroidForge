@@ -42,6 +42,18 @@ jobs:
           for name, count in changed:
               print(f"  {name}: {count}")
           PY
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("decoded/res/layout/progress_dialog.xml")
+          data = path.read_text(encoding="utf-8")
+          old = "@android:id/mediaProcessing"
+          new = "@+id/mediaProcessing"
+          count = data.count(old)
+          if count != 1:
+              raise SystemExit(f"Expected exactly one private mediaProcessing ID in {path}, found {count}")
+          path.write_text(data.replace(old, new), encoding="utf-8")
+          print(f"Replaced private framework ID with a local layout ID in {path}.")
+          PY
           python3 .github/scripts/patch_weather_conditions.py
           python3 - <<'PY'
           from pathlib import Path
