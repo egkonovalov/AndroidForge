@@ -64,6 +64,8 @@ jobs:
           grep -q 'sCalendarPending' "$BASE/FlipClockTicker.smali"
           grep -q 'postDelayed(Ljava/lang/Runnable;J)Z' "$BASE/FlipClockTicker.smali"
           grep -q 'requestCalendarRefresh' decoded/smali/com/htc/widget/weatherclock/util/WidgetReceiver.smali
+          grep -q 'requestCalendarRefresh' 'decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/CalendarEvents$1.smali'
+          ! grep -q 'pushCalendar' 'decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/CalendarEvents$1.smali'
           grep -q 'runPendingCalendarRefresh' "$BASE/FlipClockTicker.smali"
           grep -q 'runPendingCalendarRefresh' $TASK
           if grep -Eq 's(CatchingUp|NeedsCatchup|Handler|CalendarPending|CalendarRefresh)' $TASK; then
@@ -105,6 +107,8 @@ jobs:
           grep -q 'sCalendarPending' "$BASE/FlipClockTicker.smali"
           grep -q 'postDelayed(Ljava/lang/Runnable;J)Z' "$BASE/FlipClockTicker.smali"
           grep -q 'requestCalendarRefresh' final-check/smali/com/htc/widget/weatherclock/util/WidgetReceiver.smali
+          grep -q 'requestCalendarRefresh' 'final-check/smali_classes2/com/htc/widget/weatherclock/openmeteo/CalendarEvents$1.smali'
+          ! grep -q 'pushCalendar' 'final-check/smali_classes2/com/htc/widget/weatherclock/openmeteo/CalendarEvents$1.smali'
           grep -q 'runPendingCalendarRefresh' "$BASE/FlipClockTicker.smali"
           grep -q 'runPendingCalendarRefresh' $TASK
           if grep -Eq 's(CatchingUp|NeedsCatchup|Handler|CalendarPending|CalendarRefresh)' $TASK; then
