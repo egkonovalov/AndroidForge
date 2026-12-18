@@ -83,6 +83,35 @@ api = """
     return-void
 .end method
 """
+helper = """
+.method static runPendingCalendarRefresh(Landroid/content/Context;)V
+    .locals 4
+    if-eqz p0, :done
+    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->isInteractive(Landroid/content/Context;)Z
+    move-result v0
+    if-eqz v0, :done
+    invoke-static {}, Lcom/htc/widget/weatherclock/openmeteo/FlipAnim;->isPlaying()Z
+    move-result v0
+    if-nez v0, :retry
+    sget-boolean v0, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sCatchingUp:Z
+    if-nez v0, :retry
+    sget-boolean v0, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sNeedsCatchup:Z
+    if-nez v0, :retry
+    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->pushCalendar(Landroid/content/Context;)V
+    const/4 v0, 0x0
+    sput-boolean v0, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sCalendarPending:Z
+    return-void
+    :retry
+    sget-object v0, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sHandler:Landroid/os/Handler;
+    sget-object v1, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sCalendarRefresh:Ljava/lang/Runnable;
+    if-eqz v0, :done
+    if-eqz v1, :done
+    const-wide/16 v2, 0x1f4
+    invoke-virtual {v0, v1, v2, v3}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
+    :done
+    return-void
+.end method
+"""
 s = s[:insert_at] + api + helper + s[insert_at:]
 
 # Receiver: remember DATE_CHANGED, then resume pending refresh after the normal scheduling path.
@@ -134,5 +163,3 @@ task.write_text(t)
 receiver.write_text(r)
 print("Applied pending calendar refresh patch with private-state access kept in parent class.")
 
-receiver.write_text(r)
-print("Applied minimal pending calendar refresh patch.")
