@@ -85,7 +85,7 @@ jobs:
           apktool d -f HTC-WeatherClock-midnight-refresh-experimental-unsigned.apk -o final-check
           BASE=final-check/smali_classes2/com/htc/widget/weatherclock/openmeteo
           TASK="$BASE/FlipClockTicker"'$2.smali'
-          sha256sum "$BASE/FlipAnim.smali" | diff -u before-flipanim.sha -
+          test "$(sha256sum "$BASE/FlipAnim.smali" | cut -d' ' -f1)" = "$(cut -d' ' -f1 before-flipanim.sha)"
           python3 - <<'PY'
           from pathlib import Path
           def method(src, name):
