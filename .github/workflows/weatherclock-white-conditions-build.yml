@@ -28,6 +28,21 @@ jobs:
           java -jar apktool.jar d -f --keep-broken-res baseline.apk -o decoded
           python3 .github/scripts/normalize_mislabeled_png.py
           python3 .github/scripts/patch_weather_conditions.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          files = [Path("decoded/AndroidManifest.xml"), *Path("decoded/res").rglob("*.xml")]
+          errors = []
+          for path in files:
+              try:
+                  ET.parse(path)
+              except ET.ParseError as exc:
+                  errors.append(f"{path}: {exc}")
+          print(f"Validated {len(files)} decoded XML files.")
+          if errors:
+              print("\\n".join(errors))
+              raise SystemExit(1)
+          PY
           java -jar apktool.jar b decoded -o HTC-WeatherClock-White-Conditions-unsigned.apk
           unzip -t HTC-WeatherClock-White-Conditions-unsigned.apk
           sha256sum HTC-WeatherClock-White-Conditions-unsigned.apk
