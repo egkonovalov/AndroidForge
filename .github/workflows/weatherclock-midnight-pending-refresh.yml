@@ -34,6 +34,7 @@ jobs:
           sudo apt-get install -y apktool libsmali-java
           apktool d -f reference.apk -o decoded
           BASE=decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo
+          TASK="$BASE/FlipClockTicker"'$2.smali'
           sha256sum "$BASE/FlipAnim.smali" > before-flipanim.sha
           cp "$BASE/FlipClockTicker.smali" before-ticker.smali
       - name: Apply narrow calendar-only patch
@@ -41,6 +42,7 @@ jobs:
           set -euo pipefail
           python3 scripts/patch_weatherclock_pending_refresh.py decoded
           BASE=decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo
+          TASK="$BASE/FlipClockTicker"'$2.smali'
           sha256sum "$BASE/FlipAnim.smali" | diff -u before-flipanim.sha -
           python3 - <<'PY'
           from pathlib import Path
@@ -63,8 +65,8 @@ jobs:
           grep -q 'postDelayed(Ljava/lang/Runnable;J)Z' "$BASE/FlipClockTicker.smali"
           grep -q 'requestCalendarRefresh' decoded/smali/com/htc/widget/weatherclock/util/WidgetReceiver.smali
           grep -q 'runPendingCalendarRefresh' "$BASE/FlipClockTicker.smali"
-          grep -q 'runPendingCalendarRefresh' "$BASE/FlipClockTicker\$2.smali"
-          if grep -Eq 's(CatchingUp|NeedsCatchup|Handler|CalendarPending|CalendarRefresh)' "$BASE/FlipClockTicker\$2.smali"; then
+          grep -q 'runPendingCalendarRefresh' $TASK
+          if grep -Eq 's(CatchingUp|NeedsCatchup|Handler|CalendarPending|CalendarRefresh)' $TASK; then
             echo "Runnable must not access private ticker fields directly"
             exit 1
           fi
@@ -82,6 +84,7 @@ jobs:
           set -euo pipefail
           apktool d -f HTC-WeatherClock-midnight-refresh-experimental-unsigned.apk -o final-check
           BASE=final-check/smali_classes2/com/htc/widget/weatherclock/openmeteo
+          TASK="$BASE/FlipClockTicker"'$2.smali'
           sha256sum "$BASE/FlipAnim.smali" | diff -u before-flipanim.sha -
           python3 - <<'PY'
           from pathlib import Path
