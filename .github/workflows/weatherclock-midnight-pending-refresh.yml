@@ -35,7 +35,7 @@ jobs:
           apktool d -f reference.apk -o decoded
           BASE=decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo
           TASK="$BASE/FlipClockTicker"'$2.smali'
-          sha256sum "$BASE/FlipAnim.smali" > before-flipanim.sha
+          sha256sum "$BASE/FlipAnim.smali" | awk '{print $1}' > before-flipanim.sha
           cp "$BASE/FlipClockTicker.smali" before-ticker.smali
       - name: Apply narrow calendar-only patch
         run: |
@@ -43,7 +43,7 @@ jobs:
           python3 scripts/patch_weatherclock_pending_refresh.py decoded
           BASE=decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo
           TASK="$BASE/FlipClockTicker"'$2.smali'
-          sha256sum "$BASE/FlipAnim.smali" | diff -u before-flipanim.sha -
+          sha256sum "$BASE/FlipAnim.smali" | awk '{print $1}' | diff -u before-flipanim.sha -
           python3 - <<'PY'
           from pathlib import Path
           import re
