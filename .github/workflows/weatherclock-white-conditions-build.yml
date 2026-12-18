@@ -37,7 +37,10 @@ jobs:
               try:
                   ET.parse(path)
               except ET.ParseError as exc:
-                  errors.append(f"{path}: {exc}")
+                  lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+                  line_no = getattr(exc, "position", (0, 0))[0]
+                  excerpt = lines[line_no - 1] if 0 < line_no <= len(lines) else ""
+                  errors.append(f"{path}: {exc}\\n  line excerpt: {excerpt!r}")
           print(f"Validated {len(files)} decoded XML files.")
           if errors:
               print("\\n".join(errors))
