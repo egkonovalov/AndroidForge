@@ -30,7 +30,7 @@ jobs:
           set -euo pipefail
           apktool d -f reference.apk -o decoded
           mkdir -p source-diagnostic
-          find decoded -type f \( -name 'FlipClockTicker.smali' -o -name 'FlipClockTicker\$2.smali' -o -name 'CalendarEvents.smali' -o -name 'WidgetReceiver.smali' -o -name 'FlipAnim.smali' \) -print -exec cp --parents {} source-diagnostic/ \\;
+          find decoded -type f \( -name 'FlipClockTicker.smali' -o -name 'FlipClockTicker\$2.smali' -o -name 'CalendarEvents.smali' -o -name 'WidgetReceiver.smali' -o -name 'FlipAnim.smali' \) -print -exec cp --parents {} source-diagnostic/ +
           grep -R -n -E 'refreshCalendarSoon|pushCalendar|loadNext|queryInstances|queryEvents|DATE_CHANGED|USER_PRESENT|SCREEN_ON|isPlaying' source-diagnostic > source-diagnostic/index.txt || true
           zip -qr weatherclock-source-diagnostic.zip source-diagnostic
       - uses: actions/upload-artifact@v4
