@@ -28,32 +28,36 @@ jobs:
             --output reference.apk
           echo "433041de9e09b13effe505035a0227f5dce2dd2583650fef2481ccb178223a5b  reference.apk" | sha256sum -c -
 
-      - name: Decode bytecode only
+      - name: Decode APK and manifest
         run: |
           sudo apt-get update
           sudo apt-get install -y apktool
-          apktool d -f -r reference.apk -o decoded
+          apktool d -f reference.apk -o decoded
 
-      - name: Collect refresh, calendar, alarm and animation source
+      - name: Collect date receiver and refresh source
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p diagnosis
           cp decoded/AndroidManifest.xml diagnosis/
-          BASE=decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo
+          BASE2=decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo
+          BASE1=decoded/smali/com/htc/widget/weatherclock/util
           for f in FlipClockTicker.smali 'FlipClockTicker$2.smali' CalendarEvents.smali FlipAnim.smali; do
-            test -s "$BASE/$f"
-            cp "$BASE/$f" "diagnosis/$f"
+            test -s "$BASE2/$f"
+            cp "$BASE2/$f" "diagnosis/$f"
           done
-          find decoded/smali* -type f | grep -E '(WidgetView|WidgetBase|WeatherBase|WeatherClock4x2|UpdateReceiver|BreezyUpdateReceiver|CalendarEvents|FlipClockTicker|FlipAnim)' | sort > diagnosis/relevant-files.txt
-          grep -RniE 'CalendarEvents;->watch|CalendarEvents;->apply|queryInstances|queryEvents|ACTION_DATE_CHANGED|ACTION_TIME_CHANGED|ACTION_TIMEZONE_CHANGED|ACTION_TIME_TICK|ACTION_SCREEN_ON|ACTION_USER_PRESENT|setExact|setRepeating|RTC_WAKEUP|postDelayed|pushCalendar|refreshCalendarSoon|FlipAnim;->isPlaying|sCatchingUp|sNeedsCatchup|updateAppWidget|partiallyUpdateAppWidget' decoded/smali* > diagnosis/refresh-call-map.txt || true
+          for f in WidgetReceiver.smali WidgetBase.smali WidgetService.smali; do
+            if test -s "$BASE1/$f"; then cp "$BASE1/$f" "diagnosis/$f"; fi
+          done
+          find decoded/smali* -type f | grep -E '(WidgetReceiver|WidgetService|WidgetView|WidgetBase|WeatherBase|WeatherClock4x2|UpdateReceiver|BreezyUpdateReceiver|CalendarEvents|FlipClockTicker|FlipAnim)' | sort > diagnosis/relevant-files.txt
+          grep -RniE 'CalendarEvents;->watch|CalendarEvents;->apply|queryInstances|queryEvents|DATE_CHANGED|TIME_CHANGED|TIMEZONE_CHANGED|TIME_TICK|SCREEN_ON|USER_PRESENT|BOOT_COMPLETED|setExact|setRepeating|RTC_WAKEUP|postDelayed|pushCalendar|refreshCalendarSoon|FlipAnim;->isPlaying|sCatchingUp|sNeedsCatchup|updateAppWidget|partiallyUpdateAppWidget' decoded/smali* > diagnosis/refresh-call-map.txt || true
           grep -nE 'receiver|action|TIME_TICK|DATE_CHANGED|TIME_CHANGED|TIMEZONE_CHANGED|SCREEN_ON|USER_PRESENT|BOOT_COMPLETED' decoded/AndroidManifest.xml > diagnosis/manifest-receivers.txt || true
-          sha256sum "$BASE/FlipAnim.smali" > diagnosis/FlipAnim.sha256
+          sha256sum "$BASE2/FlipAnim.smali" > diagnosis/FlipAnim.sha256
           sha256sum reference.apk > diagnosis/reference-apk.sha256
           tar -czf weatherclock-midnight-diagnosis.tar.gz diagnosis
 
       - uses: actions/upload-artifact@v4
         with:
-          name: weatherclock-midnight-diagnosis-read-only
+          name: weatherclock-midnight-diagnosis-read-only-v2
           path: weatherclock-midnight-diagnosis.tar.gz
           retention-days: 7
