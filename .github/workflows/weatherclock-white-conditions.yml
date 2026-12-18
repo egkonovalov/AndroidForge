@@ -53,32 +53,49 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y apktool zip
-      - name: Patch only classic weather condition text and build unsigned APK
+      - name: Patch only weather condition labels and build unsigned APK
         run: |
           set -euo pipefail
           apktool d -f baseline.apk -o decoded
           python3 - <<'PY'
-          import xml.etree.ElementTree as ET
           from pathlib import Path
-          p = Path("decoded/res/values/styles.xml")
-          tree = ET.parse(p)
-          root = tree.getroot()
-          targets = {"weather_condition", "weather_clock_condition"}
-          found = set()
-          for style in root.findall("style"):
-              if style.get("name") not in targets:
-                  continue
-              found.add(style.get("name"))
-              item = next((x for x in style.findall("item") if x.get("name") == "android:textColor"), None)
-              if item is None:
-                  item = ET.SubElement(style, "item", {"name": "android:textColor"})
-              item.text = "#ffffffff"
-          missing = targets - found
-          if missing:
-              raise SystemExit("Missing styles: " + ", ".join(sorted(missing)))
-          tree.write(p, encoding="utf-8", xml_declaration=True)
-          print("White condition text applied to:", ", ".join(sorted(found)))
-          PY
+          import re
+          import xml.etree.ElementTree as ET
+
+          # Add white text only to the two classic condition_text views.
+          targets = [
+              Path("decoded/res/layout/specific_weather_2x1_upper.xml"),
+              Path("decoded/res/layout/specific_weather_clock_4x2_info.xml"),
+          ]
+          for path in targets:
+              text = path.read_text(encoding="utf-8")
+              lines = text.splitlines(keepends=True)
+              changed = 0
+              for i, line in enumerate(lines):
+                  if 'android:id="@id/condition_text"' in line:
+                      if 'android:textColor=' not in line:
+                          line = line.replace("<TextView ", '<TextView android:textColor="#ffffffff" ', 1)
+                          lines[i] = line
+                      changed += 1
+              if changed != 1:
+                  raise SystemExit(f"Expected exactly one condition_text view in {path}, got {changed}")
+              path.write_text("".join(lines), encoding="utf-8")
+              print("Patched", path)
+
+          # The original APK contains unescaped ampersands in localized strings.
+          # Normalize only malformed XML entities so aapt can rebuild resources;
+          # this preserves the displayed text.
+          for path in Path("decoded/res").glob("values*/strings.xml"):
+              raw = path.read_text(encoding="utf-8")
+              fixed = re.sub(r'&(?!#(?:[0-9]+|x[0-9A-Fa-f]+);|amp;|lt;|gt;|quot;|apos;)', '&amp;', raw)
+              fixed = re.sub(r'[\x00-\x08\x0B\x0C\x0E-\x1F]', '', fixed)
+              if fixed != raw:
+                  path.write_text(fixed, encoding="utf-8")
+              try:
+                  ET.parse(path)
+              except ET.ParseError as exc:
+                  raise SystemExit(f"Still-invalid localized strings XML {path}: {exc}")
+
           apktool b decoded -o HTC-WeatherClock-White-Conditions-unsigned.apk
           unzip -t HTC-WeatherClock-White-Conditions-unsigned.apk
           sha256sum HTC-WeatherClock-White-Conditions-unsigned.apk
