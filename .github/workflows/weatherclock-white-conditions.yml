@@ -1,0 +1,40 @@
+name: Inspect WeatherClock weather condition text
+on:
+  push:
+    branches: [weatherclock-white-conditions]
+    paths: ['.github/workflows/weatherclock-white-conditions.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify exact opacity reference
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 "https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-opacity-reference-v1/HTC-WeatherClock-TransparentBackground-ru.apk" -o baseline.apk
+          echo "433041de9e09b13effe505035a0227f5dce2dd2583650fef2481ccb178223a5b  baseline.apk" | sha256sum -c -
+      - name: Decode and locate weather condition labels
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y apktool
+          apktool d -f -r baseline.apk -o decoded
+          mkdir -p audit
+          grep -RInE 'weather_condition|condition_text|weather_text|textColor|weather.*(desc|condition)|condition.*weather' decoded/res/layout decoded/res/values decoded/res/color > audit/resource-hits.txt || true
+          grep -RInE 'setTextColor|setTextAppearance|weather_condition|condition_text|weather_desc|condition' decoded/smali decoded/smali_classes2 decoded/smali_classes3 --include='*.smali' > audit/smali-hits.txt || true
+          cp -r decoded/res/layout audit/layout
+          cp -r decoded/res/values audit/values
+          cp decoded/AndroidManifest.xml audit/
+          echo "=== RESOURCE HITS ==="
+          cat audit/resource-hits.txt
+          echo "=== SMALI HITS ==="
+          grep -n -E 'setTextColor|weather_condition|condition_text|weather_desc' audit/smali-hits.txt | head -n 300 || true
+          zip -qr weatherclock-white-condition-audit.zip audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weatherclock-white-condition-audit
+          path: weatherclock-white-condition-audit.zip
+          retention-days: 7
