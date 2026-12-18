@@ -63,8 +63,8 @@ jobs:
           grep -q 'postDelayed(Ljava/lang/Runnable;J)Z' "$BASE/FlipClockTicker.smali"
           grep -q 'requestCalendarRefresh' decoded/smali/com/htc/widget/weatherclock/util/WidgetReceiver.smali
           grep -q 'runPendingCalendarRefresh' "$BASE/FlipClockTicker.smali"
-          grep -q 'runPendingCalendarRefresh' "$BASE/FlipClockTicker\\$2.smali"
-          if grep -Eq 's(CatchingUp|NeedsCatchup|Handler|CalendarPending|CalendarRefresh)' "$BASE/FlipClockTicker\\$2.smali"; then
+          grep -q 'runPendingCalendarRefresh' "$BASE/FlipClockTicker\$2.smali"
+          if grep -Eq 's(CatchingUp|NeedsCatchup|Handler|CalendarPending|CalendarRefresh)' "$BASE/FlipClockTicker\$2.smali"; then
             echo "Runnable must not access private ticker fields directly"
             exit 1
           fi
