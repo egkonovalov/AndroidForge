@@ -47,7 +47,7 @@ jobs:
             test -s "$BASE2/$f"
             cp "$BASE2/$f" "diagnosis/$f"
           done
-          for f in WidgetBase.smali WidgetService.smali; do
+          for f in WidgetReceiver.smali WidgetBase.smali WidgetService.smali; do
             if test -s "$BASE1/$f"; then cp "$BASE1/$f" "diagnosis/$f"; fi
           done
           for f in UpdateReceiver.smali BreezyUpdateReceiver.smali; do
