@@ -42,12 +42,16 @@ jobs:
           cp decoded/AndroidManifest.xml diagnosis/
           BASE2=decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo
           BASE1=decoded/smali/com/htc/widget/weatherclock/util
+          BASE3=decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo
           for f in FlipClockTicker.smali 'FlipClockTicker$2.smali' CalendarEvents.smali FlipAnim.smali; do
             test -s "$BASE2/$f"
             cp "$BASE2/$f" "diagnosis/$f"
           done
-          for f in WidgetReceiver.smali WidgetBase.smali WidgetService.smali; do
+          for f in WidgetBase.smali WidgetService.smali; do
             if test -s "$BASE1/$f"; then cp "$BASE1/$f" "diagnosis/$f"; fi
+          done
+          for f in UpdateReceiver.smali BreezyUpdateReceiver.smali; do
+            if test -s "$BASE3/$f"; then cp "$BASE3/$f" "diagnosis/$f"; fi
           done
           find decoded/smali* -type f | grep -E '(WidgetReceiver|WidgetService|WidgetView|WidgetBase|WeatherBase|WeatherClock4x2|UpdateReceiver|BreezyUpdateReceiver|CalendarEvents|FlipClockTicker|FlipAnim)' | sort > diagnosis/relevant-files.txt
           grep -RniE 'CalendarEvents;->watch|CalendarEvents;->apply|queryInstances|queryEvents|DATE_CHANGED|TIME_CHANGED|TIMEZONE_CHANGED|TIME_TICK|SCREEN_ON|USER_PRESENT|BOOT_COMPLETED|setExact|setRepeating|RTC_WAKEUP|postDelayed|pushCalendar|refreshCalendarSoon|FlipAnim;->isPlaying|sCatchingUp|sNeedsCatchup|updateAppWidget|partiallyUpdateAppWidget' decoded/smali* > diagnosis/refresh-call-map.txt || true
