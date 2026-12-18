@@ -62,6 +62,12 @@ jobs:
           grep -q 'sCalendarPending' "$BASE/FlipClockTicker.smali"
           grep -q 'postDelayed(Ljava/lang/Runnable;J)Z' "$BASE/FlipClockTicker\$2.smali"
           grep -q 'requestCalendarRefresh' decoded/smali/com/htc/widget/weatherclock/util/WidgetReceiver.smali
+          grep -q 'runPendingCalendarRefresh' "$BASE/FlipClockTicker.smali"
+          grep -q 'runPendingCalendarRefresh' "$BASE/FlipClockTicker\\$2.smali"
+          if grep -Eq 's(CatchingUp|NeedsCatchup|Handler|CalendarPending|CalendarRefresh)' "$BASE/FlipClockTicker\\$2.smali"; then
+            echo "Runnable must not access private ticker fields directly"
+            exit 1
+          fi
       - name: Assemble DEX and replace only classes2.dex
         run: |
           set -euo pipefail
