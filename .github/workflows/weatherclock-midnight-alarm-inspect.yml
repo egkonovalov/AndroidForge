@@ -1,0 +1,49 @@
+name: WeatherClock midnight alarm source inspection
+
+on:
+  push:
+    branches:
+      - experiment/weatherclock-midnight-alarm-v1
+    paths:
+      - '.github/workflows/weatherclock-midnight-alarm-inspect.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify immutable reference APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 4 --retry-all-errors "https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-opacity-reference-v1/HTC-WeatherClock-TransparentBackground-ru.apk" -o reference.apk
+          echo "433041de9e09b13effe505035a0227f5dce2dd2583650fef2481ccb178223a5b  reference.apk" | sha256sum -c -
+      - name: Decode and collect calendar refresh implementation
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y apktool
+          apktool d -f reference.apk -o decoded
+          mkdir -p inspect
+          cp decoded/AndroidManifest.xml inspect/
+          find decoded -type f \( -name '*FlipClockTicker*.smali' -o -name '*CalendarEvents*.smali' -o -name '*WidgetReceiver*.smali' -o -name '*WidgetBase*.smali' -o -name '*WeatherClock4x2*.smali' \) -print | while read -r f; do
+            rel="${f#decoded/}"
+            mkdir -p "inspect/$(dirname "$rel")"
+            cp "$f" "inspect/$rel"
+          done
+          grep -RniE 'pushCalendar|refreshCalendar|DATE_CHANGED|TIME_SET|TIMEZONE_CHANGED|BOOT_COMPLETED|setExactAndAllowWhileIdle|setAndAllowWhileIdle|AlarmManager|updateAppWidget|isPlaying|schedule\(' decoded/AndroidManifest.xml decoded/smali* > inspect/refresh-index.txt || true
+          grep -nE 'receiver|service|uses-permission|RECEIVE_BOOT_COMPLETED|SCHEDULE_EXACT_ALARM|USE_EXACT_ALARM' decoded/AndroidManifest.xml > inspect/manifest-components.txt || true
+          sha256sum reference.apk > inspect/reference-sha256.txt
+          tar -czf weatherclock-midnight-source-inspection.tar.gz inspect
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weatherclock-midnight-source-inspection
+          path: weatherclock-midnight-source-inspection.tar.gz
+          retention-days: 7
