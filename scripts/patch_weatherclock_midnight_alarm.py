@@ -18,9 +18,10 @@ def once(src, old, new, label):
 schedule_anchor = """    .line 76
     :cond_1
     sget-boolean v0, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sCatchingUp:Z"""
-schedule_patch = """    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->scheduleMidnight(Landroid/content/Context;)V
+schedule_patch = """    .line 76
+    :cond_1
+    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->scheduleMidnight(Landroid/content/Context;)V
 
-    .line 76
     sget-boolean v0, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sCatchingUp:Z"""
 s = once(s, schedule_anchor, schedule_patch, "schedule midnight hook")
 
