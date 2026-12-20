@@ -25,7 +25,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Immutable source: weatherclock-opacity-reference-v1\n          curl -fL "https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-opacity-reference-v1/HTC-WeatherClock-TransparentBackground-ru.apk" -o baseline.apk
+          curl -fL "https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-opacity-reference-v1/HTC-WeatherClock-TransparentBackground-ru.apk" -o baseline.apk
           test -s baseline.apk
           EXPECTED="433041de9e09b13effe505035a0227f5dce2dd2583650fef2481ccb178223a5b"
           ACTUAL="$(sha256sum baseline.apk | cut -d' ' -f1)"
