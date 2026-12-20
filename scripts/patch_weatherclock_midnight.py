@@ -68,6 +68,90 @@ new_method = """.method private static declared-synchronized refreshCalendarSoon
 .end method"""
 s = s[:start] + new_method + s[end:]
 
+# Preserve the existing flip guards. If a flip/catch-up is active, queue only
+# the calendar update and retry after the animation has settled.
+old_guard = """    if-eqz p0, :cond_5
+
+    invoke-static {}, Lcom/htc/widget/weatherclock/openmeteo/FlipAnim;->isPlaying()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_0
+
+    goto :goto_3
+
+    .line 845"""
+new_guard = """    if-eqz p0, :cond_5
+
+    invoke-static {}, Lcom/htc/widget/weatherclock/openmeteo/FlipAnim;->isPlaying()Z
+    move-result v0
+    if-nez v0, :cond_calendar_queue
+
+    sget-boolean v0, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sCatchingUp:Z
+    if-nez v0, :cond_calendar_queue
+
+    sget-boolean v0, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sNeedsCatchup:Z
+    if-nez v0, :cond_calendar_queue
+
+    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->isInteractive(Landroid/content/Context;)Z
+    move-result v0
+    if-eqz v0, :cond_calendar_queue
+
+    sget-object v0, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sHandler:Landroid/os/Handler;
+    if-eqz v0, :cond_calendar_direct
+    sget-object v1, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sCalendarRefresh:Ljava/lang/Runnable;
+    if-eqz v1, :cond_calendar_direct
+    invoke-virtual {v0, v1}, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
+
+    :cond_calendar_direct
+    const/4 v0, 0x0
+    sput-boolean v0, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sCalendarPending:Z
+    goto :cond_0
+
+    :cond_calendar_queue
+    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->refreshCalendarSoon(Landroid/content/Context;)V
+    goto :goto_3
+
+    .line 845"""
+s = replace_once(s, old_guard, new_guard, "pushCalendar animation-safe queue")
+
+new_run = """.method public run()V
+    .locals 3
+
+    iget-object v2, p0, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker$2;->val$app:Landroid/content/Context;
+    invoke-static {v2}, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->isInteractive(Landroid/content/Context;)Z
+    move-result v0
+    if-eqz v0, :done
+
+    invoke-static {}, Lcom/htc/widget/weatherclock/openmeteo/FlipAnim;->isPlaying()Z
+    move-result v0
+    if-nez v0, :retry
+
+    sget-boolean v0, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sCatchingUp:Z
+    if-nez v0, :retry
+
+    sget-boolean v0, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sNeedsCatchup:Z
+    if-nez v0, :retry
+
+    const/4 v0, 0x0
+    sput-boolean v0, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sCalendarPending:Z
+    invoke-static {v2}, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->pushCalendar(Landroid/content/Context;)V
+    return-void
+
+    :retry
+    invoke-static {}, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->-$Nest$sfgetsHandler()Landroid/os/Handler;
+    move-result-object v0
+    if-eqz v0, :done
+    const-wide/16 v1, 0x12c
+    invoke-virtual {v0, p0, v1, v2}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
+
+    :done
+    return-void
+.end method"""
+old_run_start = t.index(".method public run()V")
+old_run_end = t.index("\n.end method", old_run_start) + len("\n.end method")
+t = t[:old_run_start] + new_run + t[old_run_end:]
+
 # Schedule the next local midnight exactly as the original HTC Calendar does:
 # Calendar.add(DATE, 1), zero H/M/S/ms, RTC alarm, exact-and-idle with fallback.
 midnight_method = """.method private static scheduleMidnight(Landroid/content/Context;)V
