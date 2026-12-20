@@ -3,7 +3,7 @@ name: WeatherClock midnight refresh patch and build
 on:
   push:
     branches:
-      - main
+      - fix/weatherclock-midnight-refresh-reference
     paths:
       - '.github/workflows/weatherclock-midnight-investigation.yml'
       - 'scripts/patch_weatherclock_midnight.py'
@@ -25,12 +25,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m pip install --user --break-system-packages gdown
-          "$HOME/.local/bin/gdown" "16QSwMyHMZmH8FVJahhC_6YSoyeMeBhyv" -O baseline.apk
+          curl -fL "https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-opacity-reference-v1/HTC-WeatherClock-TransparentBackground-ru.apk" -o baseline.apk
           test -s baseline.apk
-          EXPECTED="316a2925cc1955e624bc9a3437403a4d91883d05c8014551baa2284c258eb2c0"
+          EXPECTED="433041de9e09b13effe505035a0227f5dce2dd2583650fef2481ccb178223a5b"
           ACTUAL="$(sha256sum baseline.apk | cut -d' ' -f1)"
-          echo "Baseline SHA256: ${ACTUAL}"
+          echo "Reference baseline SHA256: ${ACTUAL}"
           test "${ACTUAL}" = "${EXPECTED}"
       - name: Decode baseline APK
         run: |
@@ -43,6 +42,9 @@ jobs:
           set -euo pipefail
           python3 scripts/patch_weatherclock_midnight.py decoded
           grep -q 'sCalendarPending' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali
+          grep -q 'method private static scheduleMidnight' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali
+          grep -q 'CALENDAR_MIDNIGHT' decoded/AndroidManifest.xml
+          grep -q 'CALENDAR_MIDNIGHT' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali
           grep -q 'postDelayed(Ljava/lang/Runnable;J)Z' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker\$2.smali
           grep -q 'FlipAnim;->isPlaying()Z' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker\$2.smali
           grep -q 'isInteractive(Landroid/content/Context;)Z' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker\$2.smali
