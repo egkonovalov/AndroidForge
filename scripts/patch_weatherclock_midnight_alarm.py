@@ -16,6 +16,7 @@ def once(src, old, new, label):
 # Keep the existing flip scheduler intact; only arm an independent midnight alarm
 # after the existing active-widget check succeeds.
 schedule_anchor = """    .line 76
+    :cond_1
     sget-boolean v0, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->sCatchingUp:Z"""
 schedule_patch = """    invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/FlipClockTicker;->scheduleMidnight(Landroid/content/Context;)V
 
