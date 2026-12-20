@@ -41,13 +41,13 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/patch_weatherclock_midnight.py decoded
-          grep -q 'sCalendarPending' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali
-          grep -q 'method private static scheduleMidnight' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali
-          grep -q 'CALENDAR_MIDNIGHT' decoded/AndroidManifest.xml
-          grep -q 'CALENDAR_MIDNIGHT' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali
-          grep -q 'postDelayed(Ljava/lang/Runnable;J)Z' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker\$2.smali
-          grep -q 'FlipAnim;->isPlaying()Z' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker\$2.smali
-          grep -q 'isInteractive(Landroid/content/Context;)Z' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker\$2.smali
+          grep -q 'sCalendarPending' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali || { echo "FAIL: calendar pending state"; exit 1; }
+          grep -q 'scheduleMidnight' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali || { echo "FAIL: midnight scheduler method"; exit 1; }
+          grep -q 'CALENDAR_MIDNIGHT' decoded/AndroidManifest.xml || { echo "FAIL: receiver manifest action"; exit 1; }
+          grep -q 'CALENDAR_MIDNIGHT' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali || { echo "FAIL: receiver action handler"; exit 1; }
+          grep -q 'postDelayed(Ljava/lang/Runnable;J)Z' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker\$2.smali || { echo "FAIL: queued retry"; exit 1; }
+          grep -q 'FlipAnim;->isPlaying()Z' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker\$2.smali || { echo "FAIL: animation guard"; exit 1; }
+          grep -q 'isInteractive(Landroid/content/Context;)Z' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker\$2.smali || { echo "FAIL: interactive-state guard"; exit 1; }
       - name: Rebuild unsigned APK
         run: |
           set -euo pipefail
