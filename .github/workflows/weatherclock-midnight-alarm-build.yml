@@ -1,0 +1,53 @@
+name: Build WeatherClock independent midnight alarm
+
+on:
+  push:
+    branches:
+      - experiment/weatherclock-midnight-alarm-v1
+    paths:
+      - '.github/workflows/weatherclock-midnight-alarm-build.yml'
+      - 'scripts/patch_weatherclock_midnight_alarm.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify immutable reference APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 4 --retry-all-errors "https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-opacity-reference-v1/HTC-WeatherClock-TransparentBackground-ru.apk" -o reference.apk
+          echo "433041de9e09b13effe505035a0227f5dce2dd2583650fef2481ccb178223a5b  reference.apk" | sha256sum -c -
+      - name: Decode and patch calendar-only midnight path
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y apktool libsmali-java
+          apktool d -f reference.apk -o decoded
+          python3 scripts/patch_weatherclock_midnight_alarm.py decoded
+          grep -q 'scheduleMidnight(Landroid/content/Context;)V' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali
+          grep -q 'queueMidnightRefresh(Landroid/content/Context;)V' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali
+          grep -q 'FlipAnim;->isPlaying()Z' 'decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker$7.smali'
+          grep -q 'setExactAndAllowWhileIdle(IJLandroid/app/PendingIntent;)V' decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/FlipClockTicker.smali
+      - name: Assemble only classes2.dex and rebuild unsigned APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          smali assemble --api 35 -o classes2.dex decoded/smali_classes2
+          python3 scripts/replace_apk_dex.py reference.apk classes2.dex HTC-WeatherClock-midnight-alarm-v1-ru-unsigned.apk classes2.dex
+          unzip -t HTC-WeatherClock-midnight-alarm-v1-ru-unsigned.apk
+          test -s HTC-WeatherClock-midnight-alarm-v1-ru-unsigned.apk
+          sha256sum HTC-WeatherClock-midnight-alarm-v1-ru-unsigned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HTC-WeatherClock-midnight-alarm-v1-ru-unsigned
+          path: HTC-WeatherClock-midnight-alarm-v1-ru-unsigned.apk
+          retention-days: 14
