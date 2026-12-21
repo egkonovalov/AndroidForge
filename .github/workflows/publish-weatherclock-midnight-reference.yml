@@ -35,7 +35,6 @@ jobs:
             --dir dist
           mapfile -t apks < <(find dist -maxdepth 2 -type f -name '*.apk' -print)
           test "${#apks[@]}" -eq 1
-          mv "${apks[0]}" dist/HTC-WeatherClock-midnight-alarm-v1-ru-unsigned.apk
           unzip -t dist/HTC-WeatherClock-midnight-alarm-v1-ru-unsigned.apk
           sha256sum dist/HTC-WeatherClock-midnight-alarm-v1-ru-unsigned.apk | tee dist/SHA256SUMS.txt
 
