@@ -1,0 +1,61 @@
+name: Publish WeatherClock midnight-alarm reference release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/publish-weatherclock-midnight-reference.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout pinned reference commit
+        uses: actions/checkout@v4
+        with:
+          ref: cd58ec121619db7d2d11cdcb3da508287d5acb26
+          fetch-depth: 0
+
+      - name: Download the already verified APK artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          gh run download 50694342643 \
+            --repo "${GITHUB_REPOSITORY}" \
+            --name "HTC-WeatherClock-midnight-alarm-v1-ru-unsigned" \
+            --dir dist
+          mapfile -t apks < <(find dist -maxdepth 2 -type f -name '*.apk' -print)
+          test "${#apks[@]}" -eq 1
+          mv "${apks[0]}" dist/HTC-WeatherClock-midnight-alarm-v1-ru-unsigned.apk
+          unzip -t dist/HTC-WeatherClock-midnight-alarm-v1-ru-unsigned.apk
+          sha256sum dist/HTC-WeatherClock-midnight-alarm-v1-ru-unsigned.apk | tee dist/SHA256SUMS.txt
+
+      - name: Create immutable version tag and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="weatherclock-midnight-alarm-v1"
+          TARGET="cd58ec121619db7d2d11cdcb3da508287d5acb26"
+          if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null 2>&1; then
+            echo "Tag ${TAG} already exists; refusing to move it."
+            exit 1
+          fi
+          git tag -a "${TAG}" "${TARGET}" -m "HTC WeatherClock midnight-alarm reference v1"
+          git push origin "refs/tags/${TAG}"
+          gh release create "${TAG}" \
+            dist/HTC-WeatherClock-midnight-alarm-v1-ru-unsigned.apk \
+            dist/SHA256SUMS.txt \
+            --repo "${GITHUB_REPOSITORY}" \
+            --target "${TARGET}" \
+            --title "HTC WeatherClock — эталон с обновлением даты в полночь" \
+            --notes "Проверенная эталонная сборка HTC WeatherClock. Сохранены исправление ведущего нуля и штатная анимация переворота часов; обновление календарной даты выполняется по независимому сигналу локальной полуночи после завершения активной анимации. APK не подписан — подпишите его самостоятельно перед установкой. Исходный проверенный commit: ${TARGET}."
