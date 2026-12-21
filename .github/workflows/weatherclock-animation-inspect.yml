@@ -1,0 +1,39 @@
+name: Inspect WeatherClock animation recovery
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify published reference APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 4 --retry-all-errors "https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-midnight-alarm-v1/HTC-WeatherClock-midnight-alarm-v1-ru-unsigned.apk" -o reference.apk
+          echo "f5f252fef03647c60745735c769dc89433b64e9fac123f6369a804529bd9ef3a  reference.apk" | sha256sum -c -
+      - name: Decode and collect animation lifecycle code
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y apktool
+          apktool d -f reference.apk -o decoded
+          mkdir -p inspect/classes
+          find decoded -type f -name '*.smali' | grep -E 'FlipAnim|WeatherAnim|IconFx|FlipClockTicker|FlipStyle|BreezyUpdateReceiver|WidgetReceiver|WeatherChange|WeatherBar|WidgetView|WidgetBase' | while IFS= read -r f; do cp --parents "$f" inspect/classes/; done
+          grep -RInE 'ACTION_SCREEN_OFF|ACTION_SCREEN_ON|ACTION_USER_PRESENT|USER_PRESENT|SCREEN_ON|SCREEN_OFF|isPlaying|startAnimation|clearAnimation|AnimationListener|onAnimationEnd|MediaPlayer|SoundPool|AudioManager|abandonAudioFocus|requestAudioFocus|setOnCompletionListener|setOnErrorListener' decoded/smali decoded/smali_classes2 decoded/smali_classes3 > inspect/animation-index.txt || true
+          grep -RInE '^\.method|^\.field|\.registers|\.locals' inspect/classes > inspect/method-field-index.txt || true
+          cp decoded/AndroidManifest.xml inspect/
+          zip -qr weatherclock-animation-inspection.zip inspect
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weatherclock-animation-inspection
+          path: weatherclock-animation-inspection.zip
+          retention-days: 7
