@@ -179,8 +179,7 @@ public final class MainActivity extends Activity {
             for (String command : commands) {
                 result.append("$ ").append(command).append('\n');
                 try {
-                    Process process = Shizuku.newProcess(
-                        new String[] {"sh", "-c", command + " 2>&1"}, null, null);
+                    Process process = startRemoteProcess(command + " 2>&1");
                     ByteArrayOutputStream buffer = new ByteArrayOutputStream();
                     try (InputStream in = process.getInputStream()) {
                         byte[] data = new byte[4096];
@@ -201,6 +200,16 @@ public final class MainActivity extends Activity {
                 setStatus("Выполнение завершено. Проверь вывод и коды завершения.");
             });
         });
+    }
+
+
+    // Shizuku API 13.1.5 keeps newProcess private; isolate the compatibility call here.
+    private Process startRemoteProcess(String command) throws Exception {
+        java.lang.reflect.Method method = Shizuku.class.getDeclaredMethod(
+            "newProcess", String[].class, String[].class, String.class);
+        method.setAccessible(true);
+        return (Process) method.invoke(null,
+            new String[] {"sh", "-c", command}, null, null);
     }
 
     private void openShizuku() {
