@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - feature/rugone-background-control
+      - main
     paths:
       - 'rugone-background-control/**'
       - '.github/workflows/build-rugone-background-control.yml'
