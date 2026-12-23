@@ -1,6 +1,7 @@
 package app.rugone.bgcontrol;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
@@ -89,6 +90,7 @@ public final class MainActivity extends Activity {
         status.setPadding(dp(10), dp(10), dp(10), dp(10));
         root.addView(status);
 
+        addButton("Руководство пользователя", this::showManual);
         addButton("Открыть Shizuku", this::openShizuku);
         addButton("Разрешить доступ Shizuku", this::ensurePermission);
         addButton("Проверить состояние", () -> runCommands(new String[] {
@@ -130,6 +132,68 @@ public final class MainActivity extends Activity {
         note.setText("Shizuku должен быть запущен и авторизован. На Android 11+ его можно запустить через беспроводную отладку; после перезагрузки запуск обычно требуется повторить. ADB-привилегии не равны root: PriScreenOffKiller и MBrain здесь только диагностируются, их отключение не обещается. Значения ScreenOffClean и PolicyLevel на этом устройстве могут сбрасываться после перезагрузки.");
         note.setTextSize(13);
         root.addView(note);
+    }
+
+
+    private void showManual() {
+        String manual =
+            "RugOne Background Control — руководство пользователя\\n\\n" +
+            "НАЗНАЧЕНИЕ\\n" +
+            "Приложение управляет настройками MediaTek DuraSpeed на RugOne Xever 7. " +
+            "Оно выполняет команды автоматически через Shizuku. Root не требуется.\\n\\n" +
+            "ЧТО НУЖНО ДЛЯ РАБОТЫ\\n" +
+            "1. Установите Shizuku с официального сайта: https://shizuku.rikka.app/\\n" +
+            "2. Включите параметры разработчика и беспроводную отладку Android.\\n" +
+            "3. Откройте Shizuku, выполните сопряжение через беспроводную отладку и запустите службу. " +
+            "Следуйте подсказкам самого Shizuku.\\n\\n" +
+            "ПЕРВЫЙ ЗАПУСК\\n" +
+            "1. Запустите RugOne Background Control.\\n" +
+            "2. Нажмите «Открыть Shizuku», если служба не запущена.\\n" +
+            "3. Вернитесь в это приложение и нажмите «Разрешить доступ Shizuku».\\n" +
+            "4. Подтвердите разрешение в появившемся окне Shizuku.\\n" +
+            "Статус должен сообщить, что Shizuku подключён и разрешение выдано.\\n\\n" +
+            "ПРОВЕРКА СОСТОЯНИЯ\\n" +
+            "Нажмите «Проверить состояние». Приложение проверит состояние DuraSpeed, " +
+            "наличие пакета и системных компонентов PriScreenOffKiller и MBrain. " +
+            "Это диагностическая проверка: найденная служба не обязательно означает, что она ограничивает приложения.\\n\\n" +
+            "ОТКЛЮЧЕНИЕ DURASPEED\\n" +
+            "Нажмите «Отключить DuraSpeed и применить настройки». Приложение выполнит три действия: " +
+            "отключит пакет com.mediatek.duraspeed для пользователя 0, установит ScreenOffClean=false " +
+            "и PolicyLevel=1. Дождитесь окончания выполнения и проверьте вывод.\\n\\n" +
+            "ВОССТАНОВЛЕНИЕ\\n" +
+            "Нажмите «Включить DuraSpeed и вернуть настройки». Будет включён пакет DuraSpeed, " +
+            "ScreenOffClean станет true, а PolicyLevel — 6.\\n\\n" +
+            "РЕЗУЛЬТАТЫ\\n" +
+            "В нижней части экрана отображаются выполненные команды, ответы Android и коды завершения. " +
+            "Код 0 обычно означает успешное выполнение. Код 1 у диагностического поиска grep " +
+            "может означать лишь, что совпадений не найдено.\\n\\n" +
+            "ВАЖНЫЕ ОГРАНИЧЕНИЯ\\n" +
+            "Shizuku предоставляет ADB-привилегии, но это не root. Приложение управляет только " +
+            "перечисленными настройками DuraSpeed. PriScreenOffKiller и MBrain только диагностируются " +
+            "и не отключаются. Другие механизмы энергосбережения производителя могут продолжать работать. " +
+            "На этом устройстве ScreenOffClean и PolicyLevel могут сбрасываться после перезагрузки.\\n\\n" +
+            "ПОСЛЕ ПЕРЕЗАГРУЗКИ\\n" +
+            "Обычно необходимо снова запустить службу Shizuku через беспроводную отладку. " +
+            "Затем вернитесь в RugOne Background Control и повторите нужную операцию, если настройки сбросились.\\n\\n" +
+            "ЕСЛИ КОМАНДЫ НЕ ВЫПОЛНЯЮТСЯ\\n" +
+            "Проверьте, что Shizuku установлен, служба запущена и приложению выдано разрешение. " +
+            "Нажмите «Проверить состояние» и повторите операцию.\\n\\n" +
+            "РЕКОМЕНДАЦИИ\\n" +
+            "После изменения настроек проверьте уведомления, синхронизацию и работу нужных приложений " +
+            "при выключенном экране. Если результат не устраивает, используйте кнопку восстановления.";
+        TextView text = new TextView(this);
+        text.setText(manual);
+        text.setTextSize(15);
+        text.setTextIsSelectable(true);
+        int padding = dp(18);
+        text.setPadding(padding, padding, padding, padding);
+        ScrollView manualScroll = new ScrollView(this);
+        manualScroll.addView(text);
+        new AlertDialog.Builder(this)
+            .setTitle("Руководство пользователя")
+            .setView(manualScroll)
+            .setPositiveButton("Закрыть", null)
+            .show();
     }
 
     private void refreshStatus() {
