@@ -1,0 +1,36 @@
+name: Build RugOne Background Control APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  build:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    container: ghcr.io/egkonovalov/androidforge-build-env:latest
+    timeout-minutes: 30
+    env:
+      ANDROID_HOME: /opt/android-sdk
+      ANDROID_SDK_ROOT: /opt/android-sdk
+      JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+      GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Android 35 SDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          yes | sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build APK
+        run: gradle --no-daemon -p rugone-background-control clean assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RugOne-Background-Control-debug
+          path: rugone-background-control/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
