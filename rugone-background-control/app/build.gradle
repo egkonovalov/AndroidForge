@@ -2,6 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'app.rugone.bgcontrol'
     compileSdk 35
+    buildFeatures { aidl true }
     defaultConfig {
         applicationId 'app.rugone.bgcontrol'
         minSdk 26
