@@ -1,17 +1,25 @@
 # RugOne Background Control
 
-Android helper for RugOne Xever 7 / Android 16. This build is designed as a command clipboard for ADB AppControl on the phone.
+Android utility for RugOne Xever 7 / Android 16. Commands are executed by the app through Shizuku using Android's ADB shell identity. Root is not required.
+
+## Requirements and first start
+1. Install the official Shizuku app: https://shizuku.rikka.app/download/
+2. On Android 11 or newer, enable Developer options and Wireless debugging.
+3. Start Shizuku using its Wireless debugging pairing instructions. After a reboot, the Shizuku service usually needs to be started again.
+4. Open RugOne Background Control and grant it Shizuku permission.
 
 ## Functions
-- Copy diagnostic commands one at a time or as a block.
-- Copy the commands to disable `com.mediatek.duraspeed` and set `screenoffclean false`, `policylevel 1`.
-- Copy restore commands for the observed device defaults.
-- No Shizuku or root required by this helper.
+- Run diagnostic commands and display their output and exit codes.
+- Disable `com.mediatek.duraspeed` for user 0.
+- Set `screenoffclean false` and `policylevel 1`.
+- Restore the package and the observed settings (`screenoffclean true`, `policylevel 6`).
 
-## Important limitation
-The app only copies commands to the clipboard. The user must open ADB AppControl and execute them in its ADB Shell. An ordinary Android app cannot borrow ADB privileges from ADB AppControl automatically.
-PriScreenOffKiller and MBrain are diagnostic-only; disabling them safely without root is not supported.
+## Important limitations
+Shizuku provides ADB shell privileges, not unrestricted root. The app only changes the DuraSpeed settings verified on the target device. PriScreenOffKiller and MBrain are diagnostic-only; this app does not claim to disable them. On this device, ScreenOffClean and PolicyLevel may reset after reboot.
+
+The shell process bridge is implemented against Shizuku API 13.1.5. The app must be rebuilt if that API changes.
 
 ## Build
 `gradle --no-daemon assembleDebug`
+
 APK: `app/build/outputs/apk/debug/app-debug.apk`
