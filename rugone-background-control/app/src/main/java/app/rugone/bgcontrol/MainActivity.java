@@ -1,79 +1,40 @@
 package app.rugone.bgcontrol;
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.ComponentName;
-import android.content.ServiceConnection;
-import android.os.Bundle;
-import android.os.IBinder;
-import android.os.RemoteException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.graphics.Typeface;
+import android.os.Bundle;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import rikka.shizuku.Shizuku;
+import android.widget.Toast;
 
 public final class MainActivity extends Activity {
-    private static final int REQUEST_SHIZUKU = 42;
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private TextView connection, output;
-    private IBackgroundService shellService;
-    private boolean binding;
-
-    private final Shizuku.OnBinderReceivedListener binderReceived = this::refreshConnection;
-    private final Shizuku.OnBinderDeadListener binderDead = () -> runOnUiThread(() -> {
-        shellService = null;
-        connection.setText("Shizuku отключён. Запусти службу Shizuku и подключись снова.");
-    });
-    private final Shizuku.OnRequestPermissionResultListener permissionListener = (requestCode, grantResult) -> {
-        if (requestCode == REQUEST_SHIZUKU) {
-            if (grantResult == android.content.pm.PackageManager.PERMISSION_GRANTED) bindShellService();
-            else setStatus("Доступ Shizuku не предоставлен.");
-        }
+    private static final String[] DIAGNOSTICS = {
+        "dumpsys duraspeed status",
+        "pm list packages -d | grep -i duraspeed",
+        "pm list packages | grep -i com.pri.screenoff.killer",
+        "dumpsys activity services com.pri.screenoff.killer",
+        "dumpsys activity services | grep -i MBrain"
     };
-    private final ServiceConnection serviceConnection = new ServiceConnection() {
-        @Override public void onServiceConnected(ComponentName name, IBinder service) {
-            shellService = IBackgroundService.Stub.asInterface(service);
-            binding = false;
-            setStatus("Подключено через Shizuku (UID " + Shizuku.getUid() + ").");
-        }
-        @Override public void onServiceDisconnected(ComponentName name) {
-            shellService = null;
-            binding = false;
-            setStatus("Служба Shizuku отключилась.");
-        }
+    private static final String[] APPLY = {
+        "pm disable-user --user 0 com.mediatek.duraspeed",
+        "dumpsys duraspeed screenoffclean false",
+        "dumpsys duraspeed policylevel 1"
     };
-
-    private Shizuku.UserServiceArgs serviceArgs() {
-        return new Shizuku.UserServiceArgs(new ComponentName(this, ShellUserService.class))
-                .daemon(false).tag("rugone-background-control").version(1);
-    }
+    private static final String[] RESTORE = {
+        "pm enable --user 0 com.mediatek.duraspeed",
+        "dumpsys duraspeed screenoffclean true",
+        "dumpsys duraspeed policylevel 6"
+    };
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         buildUi();
-        Shizuku.addBinderReceivedListenerSticky(binderReceived);
-        Shizuku.addBinderDeadListener(binderDead);
-        Shizuku.addRequestPermissionResultListener(permissionListener);
-        refreshConnection();
-    }
-
-    @Override protected void onDestroy() {
-        Shizuku.removeBinderReceivedListener(binderReceived);
-        Shizuku.removeBinderDeadListener(binderDead);
-        Shizuku.removeRequestPermissionResultListener(permissionListener);
-        if (binding) {
-            try { Shizuku.unbindUserService(serviceArgs(), serviceConnection, true); }
-            catch (Throwable ignored) { }
-        }
-        worker.shutdownNow();
-        super.onDestroy();
     }
 
     private void buildUi() {
@@ -92,160 +53,85 @@ public final class MainActivity extends Activity {
         root.addView(title);
 
         TextView intro = new TextView(this);
-        intro.setText("Управление DuraSpeed на RugOne Xever 7. Нужна запущенная Shizuku и выданное этому приложению разрешение.");
+        intro.setText("Помощник для ADB AppControl на телефоне. Приложение подготавливает команды и копирует их в буфер обмена. Само по себе оно не получает ADB-права и не выполняет команды.");
         intro.setTextSize(14);
         intro.setPadding(0, dp(8), 0, dp(12));
         root.addView(intro);
 
-        connection = new TextView(this);
-        connection.setText("Проверка Shizuku…");
-        connection.setTextSize(14);
-        connection.setPadding(0, 0, 0, dp(12));
-        root.addView(connection);
+        heading(root, "1. Диагностика");
+        addButton(root, "Скопировать команды диагностики", () -> copyBlock("Диагностика", DIAGNOSTICS));
+        addCommands(root, DIAGNOSTICS);
 
-        addButton(root, "Подключить Shizuku", this::connectShizuku);
-        addButton(root, "Проверить состояние", () -> runCommands("Диагностика", diagnosticCommands()));
-        addButton(root, "Применить настройки DuraSpeed", () -> confirm(
-                "Применить настройки?",
-                "Отключить пакет DuraSpeed, установить ScreenOffClean=false и PolicyLevel=1. PriScreenOffKiller и MBrain не отключаются.",
-                () -> runCommands("Применение настроек", applyCommands())));
-        addButton(root, "Восстановить настройки DuraSpeed", () -> confirm(
-                "Восстановить настройки?",
-                "Включить DuraSpeed, установить ScreenOffClean=true и PolicyLevel=6 (значения по умолчанию, ранее наблюдавшиеся на этом RugOne).",
-                () -> runCommands("Восстановление", restoreCommands())));
+        heading(root, "2. Применить настройки DuraSpeed");
+        TextView warning = new TextView(this);
+        warning.setText("Команды отключают пакет DuraSpeed для пользователя 0 и меняют два параметра. Выполняй по одной команде в ADB AppControl.");
+        warning.setTextSize(13);
+        root.addView(warning);
+        addButton(root, "Скопировать все команды применения", () -> copyBlock("Применение DuraSpeed", APPLY));
+        addCommands(root, APPLY);
 
+        heading(root, "3. Восстановить настройки");
+        addButton(root, "Скопировать все команды восстановления", () -> copyBlock("Восстановление DuraSpeed", RESTORE));
+        addCommands(root, RESTORE);
+
+        heading(root, "Важно");
         TextView note = new TextView(this);
-        note.setText("Без root приложение не может гарантировать отключение всех OEM-механизмов. PriScreenOffKiller и MBrain только диагностируются. После перезагрузки на нерутованном устройстве Shizuku обычно нужно запускать заново; команды не выполняются автоматически при загрузке.");
+        note.setText("После копирования открой ADB AppControl и выполни команды по одной в ADB Shell. Затем вернись сюда и скопируй следующую. Значения screenoffclean и policylevel после перезагрузки могут сбрасываться. PriScreenOffKiller и MBrain приложение только проверяет — гарантированно отключить их без root нельзя. Не запускай команды восстановления, если хочешь оставить текущие настройки.");
         note.setTextSize(13);
-        note.setPadding(0, dp(12), 0, dp(12));
         root.addView(note);
+    }
 
-        TextView logTitle = new TextView(this);
-        logTitle.setText("Журнал");
-        logTitle.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        logTitle.setTextSize(18);
-        root.addView(logTitle);
+    private void heading(LinearLayout root, String value) {
+        TextView t = new TextView(this);
+        t.setText(value);
+        t.setTextSize(18);
+        t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        t.setPadding(0, dp(16), 0, dp(6));
+        root.addView(t);
+    }
 
-        output = new TextView(this);
-        output.setTextIsSelectable(true);
-        output.setTextSize(12);
-        output.setTypeface(Typeface.MONOSPACE);
-        output.setPadding(0, dp(8), 0, dp(20));
-        root.addView(output);
+    private void addCommands(LinearLayout root, String[] commands) {
+        for (String command : commands) {
+            Button b = new Button(this);
+            b.setText("Копировать: " + command);
+            b.setAllCaps(false);
+            b.setTextSize(12);
+            b.setOnClickListener(v -> copy(command));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = dp(4);
+            root.addView(b, lp);
+        }
     }
 
     private void addButton(LinearLayout root, String label, Runnable action) {
-        Button button = new Button(this);
-        button.setText(label);
-        button.setAllCaps(false);
-        button.setOnClickListener(v -> action.run());
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setOnClickListener(v -> action.run());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(7);
-        root.addView(button, lp);
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(6);
+        root.addView(b, lp);
+    }
+
+    private void copyBlock(String label, String[] commands) {
+        StringBuilder block = new StringBuilder();
+        for (String command : commands) {
+            if (block.length() > 0) block.append('\n');
+            block.append(command);
+        }
+        copy(block.toString());
+        Toast.makeText(this, "Скопирован список: " + label, Toast.LENGTH_SHORT).show();
+    }
+
+    private void copy(String value) {
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        clipboard.setPrimaryClip(ClipData.newPlainText("ADB command", value));
+        Toast.makeText(this, "Команда скопирована", Toast.LENGTH_SHORT).show();
     }
 
     private int dp(int value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
-    }
-
-    private void refreshConnection() {
-        runOnUiThread(() -> {
-            try {
-                if (!Shizuku.pingBinder()) setStatus("Shizuku не запущен. Запусти Shizuku и вернись сюда.");
-                else if (Shizuku.checkSelfPermission() == android.content.pm.PackageManager.PERMISSION_GRANTED)
-                    setStatus("Shizuku доступен. Нажми «Подключить Shizuku».");
-                else setStatus("Shizuku запущен, но приложению ещё не выдано разрешение.");
-            } catch (Throwable e) { setStatus("Ожидаю Shizuku: " + e.getMessage()); }
-        });
-    }
-
-    private void connectShizuku() {
-        try {
-            if (!Shizuku.pingBinder()) {
-                setStatus("Сначала запусти Shizuku. Без root можно использовать беспроводную отладку.");
-                return;
-            }
-            if (Shizuku.checkSelfPermission() != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                Shizuku.requestPermission(REQUEST_SHIZUKU);
-                setStatus("Ожидаю разрешение Shizuku…");
-                return;
-            }
-            bindShellService();
-        } catch (Throwable e) { setStatus("Ошибка Shizuku: " + e); }
-    }
-
-    private void bindShellService() {
-        if (binding || shellService != null) return;
-        try {
-            binding = true;
-            Shizuku.bindUserService(serviceArgs(), serviceConnection);
-            setStatus("Подключаю shell-службу…");
-        } catch (Throwable e) {
-            binding = false;
-            setStatus("Не удалось подключить shell-службу: " + e);
-        }
-    }
-
-    private void confirm(String title, String message, Runnable yes) {
-        new AlertDialog.Builder(this).setTitle(title).setMessage(message)
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("Продолжить", (d, w) -> yes.run()).show();
-    }
-
-    private List<String> diagnosticCommands() {
-        List<String> c = new ArrayList<>();
-        c.add("id");
-        c.add("getprop ro.build.version.release");
-        c.add("dumpsys duraspeed status");
-        c.add("pm list packages -d | grep -i duraspeed");
-        c.add("pm list packages | grep -i com.pri.screenoff.killer");
-        c.add("dumpsys activity services com.pri.screenoff.killer");
-        c.add("dumpsys activity services | grep -i MBrain");
-        return c;
-    }
-
-    private List<String> applyCommands() {
-        List<String> c = new ArrayList<>();
-        c.add("pm disable-user --user 0 com.mediatek.duraspeed");
-        c.add("dumpsys duraspeed screenoffclean false");
-        c.add("dumpsys duraspeed policylevel 1");
-        return c;
-    }
-
-    private List<String> restoreCommands() {
-        List<String> c = new ArrayList<>();
-        c.add("pm enable --user 0 com.mediatek.duraspeed");
-        c.add("dumpsys duraspeed screenoffclean true");
-        c.add("dumpsys duraspeed policylevel 6");
-        return c;
-    }
-
-    private void runCommands(String heading, List<String> commands) {
-        if (shellService == null) {
-            connectShizuku();
-            setStatus("Сначала подключи Shizuku, затем повтори действие.");
-            return;
-        }
-        setStatus("Выполняю: " + heading);
-        worker.execute(() -> {
-            StringBuilder result = new StringBuilder(heading).append("\n\n");
-            for (String command : commands) {
-                try { result.append(shellService.execute(command)).append("\n\n"); }
-                catch (RemoteException e) {
-                    result.append("$ ").append(command).append("\nERROR: ").append(e).append("\n\n");
-                    break;
-                }
-            }
-            String text = result.toString();
-            runOnUiThread(() -> {
-                output.setText(text);
-                setStatus("Готово. Проверь вывод журнала.");
-            });
-        });
-    }
-
-    private void setStatus(String text) {
-        runOnUiThread(() -> { if (connection != null) connection.setText(text); });
     }
 }
