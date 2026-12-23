@@ -1,45 +1,71 @@
 package app.rugone.bgcontrol;
 
 import android.app.Activity;
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import rikka.shizuku.Shizuku;
 
 public final class MainActivity extends Activity {
-    private static final String[] DIAGNOSTICS = {
-        "dumpsys duraspeed status",
-        "pm list packages -d | grep -i duraspeed",
-        "pm list packages | grep -i com.pri.screenoff.killer",
-        "dumpsys activity services com.pri.screenoff.killer",
-        "dumpsys activity services | grep -i MBrain"
-    };
-    private static final String[] APPLY = {
-        "pm disable-user --user 0 com.mediatek.duraspeed",
-        "dumpsys duraspeed screenoffclean false",
-        "dumpsys duraspeed policylevel 1"
-    };
-    private static final String[] RESTORE = {
-        "pm enable --user 0 com.mediatek.duraspeed",
-        "dumpsys duraspeed screenoffclean true",
-        "dumpsys duraspeed policylevel 6"
-    };
+    private static final int REQUEST_CODE = 4107;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private LinearLayout root;
+    private TextView status;
+    private TextView output;
+    private Runnable pendingAction;
 
-    @Override protected void onCreate(Bundle state) {
+    private final Shizuku.OnRequestPermissionResultListener permissionListener =
+        (requestCode, grantResult) -> {
+            if (requestCode != REQUEST_CODE) return;
+            if (grantResult == PackageManager.PERMISSION_GRANTED) {
+                setStatus("Shizuku разрешён. Команды можно выполнять.");
+                Runnable action = pendingAction;
+                pendingAction = null;
+                if (action != null) action.run();
+            } else {
+                pendingAction = null;
+                setStatus("Разрешение Shizuku не предоставлено.");
+            }
+        };
+
+    @Override
+    protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Shizuku.addRequestPermissionResultListener(permissionListener);
         buildUi();
+        refreshStatus();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshStatus();
+    }
+
+    @Override
+    protected void onDestroy() {
+        Shizuku.removeRequestPermissionResultListener(permissionListener);
+        executor.shutdownNow();
+        super.onDestroy();
     }
 
     private void buildUi() {
         ScrollView scroll = new ScrollView(this);
-        LinearLayout root = new LinearLayout(this);
+        root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(18);
         root.setPadding(pad, pad, pad, pad);
@@ -53,35 +79,149 @@ public final class MainActivity extends Activity {
         root.addView(title);
 
         TextView intro = new TextView(this);
-        intro.setText("Помощник для ADB AppControl на телефоне. Приложение подготавливает команды и копирует их в буфер обмена. Само по себе оно не получает ADB-права и не выполняет команды.");
+        intro.setText("Автоматическое управление фоновыми ограничителями RugOne Xever 7. Команды выполняются самим приложением через Shizuku с ADB-привилегиями.");
         intro.setTextSize(14);
         intro.setPadding(0, dp(8), 0, dp(12));
         root.addView(intro);
 
-        heading(root, "1. Диагностика");
-        addButton(root, "Скопировать команды диагностики", () -> copyBlock("Диагностика", DIAGNOSTICS));
-        addCommands(root, DIAGNOSTICS);
+        status = new TextView(this);
+        status.setTextSize(14);
+        status.setPadding(dp(10), dp(10), dp(10), dp(10));
+        root.addView(status);
 
-        heading(root, "2. Применить настройки DuraSpeed");
+        addButton("Открыть Shizuku", this::openShizuku);
+        addButton("Разрешить доступ Shizuku", this::ensurePermission);
+        addButton("Проверить состояние", () -> runCommands(new String[] {
+            "dumpsys duraspeed status",
+            "pm list packages -d | grep -i duraspeed",
+            "pm list packages | grep -i com.pri.screenoff.killer",
+            "dumpsys activity services com.pri.screenoff.killer",
+            "dumpsys activity services | grep -i MBrain"
+        }));
+
+        heading("Отключение DuraSpeed");
         TextView warning = new TextView(this);
-        warning.setText("Команды отключают пакет DuraSpeed для пользователя 0 и меняют два параметра. Выполняй по одной команде в ADB AppControl.");
+        warning.setText("Будут выполнены три команды: отключение пакета DuraSpeed для пользователя 0, выключение ScreenOffClean и установка PolicyLevel 1.");
         warning.setTextSize(13);
         root.addView(warning);
-        addButton(root, "Скопировать все команды применения", () -> copyBlock("Применение DuraSpeed", APPLY));
-        addCommands(root, APPLY);
+        addButton("Отключить DuraSpeed и применить настройки", () -> runCommands(new String[] {
+            "pm disable-user --user 0 com.mediatek.duraspeed",
+            "dumpsys duraspeed screenoffclean false",
+            "dumpsys duraspeed policylevel 1"
+        }));
 
-        heading(root, "3. Восстановить настройки");
-        addButton(root, "Скопировать все команды восстановления", () -> copyBlock("Восстановление DuraSpeed", RESTORE));
-        addCommands(root, RESTORE);
+        heading("Восстановление");
+        addButton("Включить DuraSpeed и вернуть настройки", () -> runCommands(new String[] {
+            "pm enable --user 0 com.mediatek.duraspeed",
+            "dumpsys duraspeed screenoffclean true",
+            "dumpsys duraspeed policylevel 6"
+        }));
 
-        heading(root, "Важно");
+        heading("Результат выполнения");
+        output = new TextView(this);
+        output.setTextIsSelectable(true);
+        output.setTextSize(12);
+        output.setPadding(dp(10), dp(10), dp(10), dp(10));
+        root.addView(output, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        heading("Ограничения");
         TextView note = new TextView(this);
-        note.setText("После копирования открой ADB AppControl и выполни команды по одной в ADB Shell. Затем вернись сюда и скопируй следующую. Значения screenoffclean и policylevel после перезагрузки могут сбрасываться. PriScreenOffKiller и MBrain приложение только проверяет — гарантированно отключить их без root нельзя. Не запускай команды восстановления, если хочешь оставить текущие настройки.");
+        note.setText("Shizuku должен быть запущен и авторизован. На Android 11+ его можно запустить через беспроводную отладку; после перезагрузки запуск обычно требуется повторить. ADB-привилегии не равны root: PriScreenOffKiller и MBrain здесь только диагностируются, их отключение не обещается. Значения ScreenOffClean и PolicyLevel на этом устройстве могут сбрасываться после перезагрузки.");
         note.setTextSize(13);
         root.addView(note);
     }
 
-    private void heading(LinearLayout root, String value) {
+    private void refreshStatus() {
+        if (status == null) return;
+        if (!Shizuku.pingBinder()) {
+            setStatus("Shizuku не запущен. Запусти службу в приложении Shizuku.");
+        } else if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
+            setStatus("Shizuku подключён: разрешение выдано.");
+        } else {
+            setStatus("Shizuku подключён, но приложению ещё не выдано разрешение.");
+        }
+    }
+
+    private void ensurePermission() {
+        if (!Shizuku.pingBinder()) {
+            setStatus("Сначала запусти Shizuku. Затем вернись сюда.");
+            openShizuku();
+            return;
+        }
+        if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
+            setStatus("Разрешение уже выдано.");
+            return;
+        }
+        Shizuku.requestPermission(REQUEST_CODE);
+        setStatus("Ожидаю подтверждение разрешения в Shizuku.");
+    }
+
+    private void runCommands(String[] commands) {
+        if (!Shizuku.pingBinder()) {
+            setStatus("Shizuku не запущен. Запусти его и повтори действие.");
+            openShizuku();
+            return;
+        }
+        if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+            pendingAction = () -> executeCommands(commands);
+            ensurePermission();
+            return;
+        }
+        executeCommands(commands);
+    }
+
+    private void executeCommands(String[] commands) {
+        output.setText("Выполняю команды…");
+        setStatus("Команды переданы Shizuku.");
+        executor.execute(() -> {
+            StringBuilder result = new StringBuilder();
+            for (String command : commands) {
+                result.append("$ ").append(command).append('\n');
+                try {
+                    Process process = Shizuku.newProcess(
+                        new String[] {"sh", "-c", command + " 2>&1"}, null, null);
+                    ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+                    try (InputStream in = process.getInputStream()) {
+                        byte[] data = new byte[4096];
+                        int count;
+                        while ((count = in.read(data)) != -1) buffer.write(data, 0, count);
+                    }
+                    int exitCode = process.waitFor();
+                    String text = buffer.toString(StandardCharsets.UTF_8.name()).trim();
+                    if (!text.isEmpty()) result.append(text).append('\n');
+                    result.append("Код завершения: ").append(exitCode).append("\n\n");
+                } catch (Exception e) {
+                    result.append("ОШИБКА: ").append(e.getClass().getSimpleName())
+                        .append(": ").append(e.getMessage()).append("\n\n");
+                }
+            }
+            runOnUiThread(() -> {
+                output.setText(result.toString());
+                setStatus("Выполнение завершено. Проверь вывод и коды завершения.");
+            });
+        });
+    }
+
+    private void openShizuku() {
+        Intent launch = getPackageManager().getLaunchIntentForPackage("moe.shizuku.privileged.api");
+        if (launch != null) {
+            startActivity(launch);
+        } else {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://shizuku.rikka.app/download/")));
+            } catch (Exception ignored) {
+                setStatus("Установи Shizuku с официального сайта shizuku.rikka.app.");
+            }
+        }
+    }
+
+    private void setStatus(String value) {
+        if (status != null) status.setText(value);
+    }
+
+    private void heading(String value) {
         TextView t = new TextView(this);
         t.setText(value);
         t.setTextSize(18);
@@ -90,21 +230,7 @@ public final class MainActivity extends Activity {
         root.addView(t);
     }
 
-    private void addCommands(LinearLayout root, String[] commands) {
-        for (String command : commands) {
-            Button b = new Button(this);
-            b.setText("Копировать: " + command);
-            b.setAllCaps(false);
-            b.setTextSize(12);
-            b.setOnClickListener(v -> copy(command));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.bottomMargin = dp(4);
-            root.addView(b, lp);
-        }
-    }
-
-    private void addButton(LinearLayout root, String label, Runnable action) {
+    private void addButton(String label, Runnable action) {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
@@ -113,22 +239,6 @@ public final class MainActivity extends Activity {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = dp(6);
         root.addView(b, lp);
-    }
-
-    private void copyBlock(String label, String[] commands) {
-        StringBuilder block = new StringBuilder();
-        for (String command : commands) {
-            if (block.length() > 0) block.append('\n');
-            block.append(command);
-        }
-        copy(block.toString());
-        Toast.makeText(this, "Скопирован список: " + label, Toast.LENGTH_SHORT).show();
-    }
-
-    private void copy(String value) {
-        ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        clipboard.setPrimaryClip(ClipData.newPlainText("ADB command", value));
-        Toast.makeText(this, "Команда скопирована", Toast.LENGTH_SHORT).show();
     }
 
     private int dp(int value) {
