@@ -1,22 +1,17 @@
 # RugOne Background Control
 
-Android helper for RugOne Xever 7 / Android 16. Uses Shizuku shell identity; root is not required.
+Android helper for RugOne Xever 7 / Android 16. This build is designed as a command clipboard for ADB AppControl on the phone.
 
 ## Functions
-- Diagnose DuraSpeed and the known PriScreenOffKiller service.
-- Disable `com.mediatek.duraspeed`.
-- Apply `screenoffclean false` and `policylevel 1`.
-- Restore the observed device defaults: enable DuraSpeed, `screenoffclean true`, `policylevel 6`.
-- Does not disable PriScreenOffKiller, MBrain, or unknown OEM services.
+- Copy diagnostic commands one at a time or as a block.
+- Copy the commands to disable `com.mediatek.duraspeed` and set `screenoffclean false`, `policylevel 1`.
+- Copy restore commands for the observed device defaults.
+- No Shizuku or root required by this helper.
 
-## Requirements
-- Android 8.0+.
-- Shizuku installed, started, and permission granted to this app.
-- On non-root devices Shizuku must be restarted after reboot using Wireless debugging. The app does not run privileged commands automatically at boot.
+## Important limitation
+The app only copies commands to the clipboard. The user must open ADB AppControl and execute them in its ADB Shell. An ordinary Android app cannot borrow ADB privileges from ADB AppControl automatically.
+PriScreenOffKiller and MBrain are diagnostic-only; disabling them safely without root is not supported.
 
 ## Build
 `gradle --no-daemon assembleDebug`
 APK: `app/build/outputs/apk/debug/app-debug.apk`
-
-## Safety
-The shell service accepts only a strict allow-list of commands. The UI does not expose arbitrary shell execution.
