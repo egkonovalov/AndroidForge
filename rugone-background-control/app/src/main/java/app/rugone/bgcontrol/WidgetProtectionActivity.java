@@ -83,6 +83,12 @@ public final class WidgetProtectionActivity extends Activity {
         }));
         root.addView(diagnostics);
 
+        Button exitAudit = new Button(this);
+        exitAudit.setText("Снимок ограничений и причин завершения");
+        exitAudit.setAllCaps(false);
+        exitAudit.setOnClickListener(v -> choosePackagesForExitAudit());
+        root.addView(exitAudit);
+
         Button strengthen = new Button(this);
         strengthen.setText("Применить расширенную защиту фона");
         strengthen.setAllCaps(false);
@@ -213,6 +219,46 @@ public final class WidgetProtectionActivity extends Activity {
                     commands.add("echo '--- PriSysResMon entry: " + pkg + " ---'; if [ -r /system/etc/pre_sk_list.xml ]; then grep -n -F '" + pkg + "' /system/etc/pre_sk_list.xml || echo NOT_FOUND_IN_DEFAULT_LIST; else echo NO_READ_ACCESS; fi");
                 }
                 commands.add("cmd deviceidle whitelist");
+                run(commands.toArray(new String[0]));
+            })
+            .show();
+    }
+
+    private void choosePackagesForExitAudit() {
+        if (packages.isEmpty()) discover();
+        if (packages.isEmpty()) return;
+        boolean[] checked = new boolean[packages.size()];
+        for (int i = 0; i < checked.length; i++) checked[i] = true;
+        new AlertDialog.Builder(this)
+            .setTitle("Для каких пакетов снять диагностику?")
+            .setMessage("Снимок покажет текущие ограничения и сохранённые системой причины недавнего завершения процессов, если прошивка предоставляет эти данные. Ничего не изменяет.")
+            .setMultiChoiceItems(labels.toArray(new String[0]), checked,
+                (dialog, which, isChecked) -> checked[which] = isChecked)
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Снять", (dialog, which) -> {
+                ArrayList<String> selected = new ArrayList<>();
+                for (int i = 0; i < checked.length; i++) if (checked[i]) selected.add(packages.get(i));
+                if (selected.isEmpty()) {
+                    Toast.makeText(this, "Ничего не выбрано", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                ArrayList<String> commands = new ArrayList<>();
+                commands.add("echo '=== СНИМОК ОГРАНИЧЕНИЙ ФОНОВОЙ РАБОТЫ ==='");
+                commands.add("date");
+                commands.add("echo '=== Doze whitelist ==='; cmd deviceidle whitelist");
+                commands.add("echo '=== Состояние Doze ==='; dumpsys deviceidle");
+                commands.add("echo '=== PriSysResMon service ==='; dumpsys activity services com.pri.sysresmon");
+                commands.add("echo '=== PriScreenOffKiller service ==='; dumpsys activity services com.pri.screenoff.killer");
+                for (String pkg : selected) {
+                    if (!pkg.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) continue;
+                    commands.add("echo '=== ПАКЕТ: " + pkg + " ==='");
+                    commands.add("echo '-- app-ops --'; cmd appops get " + pkg);
+                    commands.add("echo '-- standby bucket --'; am get-standby-bucket " + pkg);
+                    commands.add("echo '-- exit-info (история завершений) --'; dumpsys activity exit-info " + pkg);
+                    commands.add("echo '-- package state --'; dumpsys package " + pkg + " | grep -Ei 'versionName|versionCode|enabled=|stopped=|suspended=|hidden=|instantApp|User 0:'");
+                    commands.add("echo '-- текущие процессы/службы --'; dumpsys activity processes | grep -F -B 2 -A 5 '" + pkg + "'");
+                }
+                commands.add("echo '=== Конец снимка. Отсутствие exit-info не означает отсутствие завершений: OEM может не сохранять или скрывать историю. ==='");
                 run(commands.toArray(new String[0]));
             })
             .show();
