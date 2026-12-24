@@ -119,6 +119,31 @@ public final class MainActivity extends Activity {
             "dumpsys duraspeed policylevel 6"
         }));
 
+        heading("PriScreenOffKiller — управление");
+        TextView killerWarning = new TextView(this);
+        killerWarning.setText("ВНИМАНИЕ: этот системный компонент принудительно останавливает фоновые приложения. Отключение влияет не только на HTC-виджеты, но и на общую очистку памяти производителя. После отключения может потребоваться перезагрузка; уже запущенная служба не всегда завершается сразу.");
+        killerWarning.setTextSize(13);
+        root.addView(killerWarning);
+        addButton("Отключить PriScreenOffKiller", () -> confirmKillerChange(
+            "Отключить системный очиститель?",
+            "Будет отключён пакет com.pri.screenoff.killer для пользователя 0. Это остановит его автозапуск после перезагрузки, но не гарантирует завершение уже работающей службы до перезагрузки.",
+            new String[] {
+                "pm disable-user --user 0 com.pri.screenoff.killer",
+                "pm list packages -d | grep com.pri.screenoff.killer"
+            }));
+        addButton("Включить PriScreenOffKiller обратно", () -> confirmKillerChange(
+            "Восстановить системный очиститель?",
+            "Пакет com.pri.screenoff.killer снова станет доступен для пользователя 0.",
+            new String[] {
+                "pm enable --user 0 com.pri.screenoff.killer",
+                "pm list packages -d | grep com.pri.screenoff.killer"
+            }));
+        addButton("Проверить службу и причины остановки HTC", () -> runCommands(new String[] {
+            "dumpsys activity services com.pri.screenoff.killer",
+            "dumpsys activity exit-info com.htc.widget.weatherclock",
+            "dumpsys activity exit-info com.htc.calendarwidget"
+        }));
+
         heading("Результат выполнения");
         output = new TextView(this);
         output.setTextIsSelectable(true);
@@ -193,6 +218,15 @@ public final class MainActivity extends Activity {
             .setTitle("Руководство пользователя")
             .setView(manualScroll)
             .setPositiveButton("Закрыть", null)
+            .show();
+    }
+
+    private void confirmKillerChange(String title, String message, String[] commands) {
+        new AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Продолжить", (dialog, which) -> runCommands(commands))
             .show();
     }
 
