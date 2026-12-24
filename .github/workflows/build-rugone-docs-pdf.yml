@@ -4,43 +4,90 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "rugone-background-control/docs/MANUAL.html"
+      - "rugone-background-control/docs/MANUAL.md"
       - ".github/workflows/build-rugone-docs-pdf.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-pdf:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout current RugOne 1.3.3 documentation
         uses: actions/checkout@v4
+        with:
+          ref: feature/widget-background-policy
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Install system dependencies
+      - name: Install PDF dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y             libcairo2             libffi-dev             libgdk-pixbuf-2.0-0             libpango-1.0-0             libpangocairo-1.0-0             shared-mime-info             fonts-dejavu-core
+          sudo apt-get install -y libcairo2 libffi-dev libgdk-pixbuf-2.0-0 libpango-1.0-0 libpangocairo-1.0-0 shared-mime-info fonts-dejavu-core
+          python -m pip install --upgrade pip
+          python -m pip install Markdown weasyprint
 
-      - name: Install WeasyPrint
+      - name: Convert current Markdown manual to styled HTML
         run: |
-          python -m venv .venv
-          .venv/bin/python -m pip install --upgrade pip
-          .venv/bin/python -m pip install weasyprint
+          python - <<'PY'
+          from pathlib import Path
+          import markdown
+
+          source = Path("rugone-background-control/docs/MANUAL.md").read_text(encoding="utf-8")
+          body = markdown.markdown(source, extensions=["tables", "fenced_code", "toc", "sane_lists"])
+          html = """<!doctype html>
+          <html lang="ru"><head><meta charset="utf-8">
+          <title>RugOne Background Control — Руководство пользователя</title>
+          <style>
+          @page { size: A4; margin: 17mm 16mm; @bottom-right { content: "Страница " counter(page) " из " counter(pages); color: #687385; font-size: 8pt; } }
+          body { font-family: "DejaVu Sans", sans-serif; font-size: 10pt; line-height: 1.52; color: #202733; }
+          h1,h2,h3 { color: #17365d; break-after: avoid; }
+          h1 { font-size: 23pt; border-bottom: 2px solid #17365d; padding-bottom: 8pt; }
+          h2 { font-size: 15pt; margin-top: 22pt; border-bottom: 1px solid #ccd3dc; padding-bottom: 4pt; }
+          h3 { font-size: 11.5pt; margin-top: 15pt; }
+          p,li { orphans: 3; widows: 3; }
+          li { margin: 3pt 0; }
+          code,pre { font-family: "DejaVu Sans Mono", monospace; background: #f1f3f6; }
+          code { padding: 1pt 3pt; }
+          pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 8pt; font-size: 8.5pt; }
+          table { border-collapse: collapse; width: 100%; font-size: 9pt; }
+          th,td { border: 1px solid #cbd2dc; padding: 5pt; vertical-align: top; }
+          th { background: #eaf0f7; }
+          a { color: #1558a6; text-decoration: none; }
+          blockquote { border-left: 3px solid #d59b20; padding-left: 10pt; color: #4b5563; }
+          </style></head><body>""" + body + "</body></html>"
+          Path("RugOne-Background-Control-1.3.3-Manual.html").write_text(html, encoding="utf-8")
+          PY
 
       - name: Generate PDF
         run: |
-          .venv/bin/weasyprint             rugone-background-control/docs/MANUAL.html             RugOne-Background-Control-Manual.pdf
+          weasyprint RugOne-Background-Control-1.3.3-Manual.html RugOne-Background-Control-1.3.3-Manual.pdf
+          test -s RugOne-Background-Control-1.3.3-Manual.pdf
+          file RugOne-Background-Control-1.3.3-Manual.pdf
 
-      - name: Upload PDF
+      - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RugOne-Background-Control-Manual-PDF
-          path: RugOne-Background-Control-Manual.pdf
+          name: RugOne-Background-Control-1.3.3-Manual-PDF
+          path: RugOne-Background-Control-1.3.3-Manual.pdf
           if-no-files-found: error
           retention-days: 90
+
+      - name: Publish PDF as a direct GitHub release download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: rugone-background-control-manual-v1.3.3
+          name: RugOne Background Control 1.3.3 — Руководство PDF
+          target_commitish: feature/widget-background-policy
+          files: RugOne-Background-Control-1.3.3-Manual.pdf
+          overwrite_files: true
+          make_latest: false
+          body: |
+            PDF-руководство пользователя для RugOne Background Control 1.3.3.
+            Сформировано непосредственно из rugone-background-control/docs/MANUAL.md в репозитории.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
