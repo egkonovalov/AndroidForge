@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - feature/prisysresmon-app-protection
     paths:
       - 'rugone-background-control/**'
       - '.github/workflows/build-rugone-background-control.yml'
