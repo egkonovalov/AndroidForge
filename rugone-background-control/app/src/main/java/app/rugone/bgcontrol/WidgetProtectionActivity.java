@@ -95,6 +95,12 @@ public final class WidgetProtectionActivity extends Activity {
         checkBackground.setOnClickListener(v -> checkBackgroundPolicy());
         root.addView(checkBackground);
 
+        Button resetBackground = new Button(this);
+        resetBackground.setText("Вернуть app-ops к стандартным значениям");
+        resetBackground.setAllCaps(false);
+        resetBackground.setOnClickListener(v -> resetBackgroundPolicy());
+        root.addView(resetBackground);
+
         TextView policyNote = new TextView(this);
         policyNote.setText("Расширенная защита разрешает RUN_IN_BACKGROUND и RUN_ANY_IN_BACKGROUND и переводит выбранные приложения в bucket active. Это помогает против стандартных ограничений Android, но не отменяет принудительное завершение процессов службами производителя. Настройки app-ops можно вернуть к default; производитель может менять bucket повторно.");
         policyNote.setTextSize(13);
@@ -233,6 +239,25 @@ public final class WidgetProtectionActivity extends Activity {
         }
         commands.add("echo '=== Итоговый Doze whitelist ==='");
         commands.add("cmd deviceidle whitelist");
+        run(commands.toArray(new String[0]));
+    }
+
+    private void resetBackgroundPolicy() {
+        if (packages.isEmpty()) discover();
+        if (packages.isEmpty()) {
+            report.setText("Нет обнаруженных поставщиков виджетов или лаунчера.");
+            return;
+        }
+        ArrayList<String> commands = new ArrayList<>();
+        commands.add("echo '=== Возврат app-ops к стандартным значениям ==='");
+        for (String pkg : packages) {
+            if (!pkg.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) continue;
+            commands.add("echo '--- " + pkg + " ---'");
+            commands.add("cmd appops set " + pkg + " RUN_IN_BACKGROUND default");
+            commands.add("cmd appops set " + pkg + " RUN_ANY_IN_BACKGROUND default");
+            commands.add("cmd appops get " + pkg + " RUN_IN_BACKGROUND");
+            commands.add("cmd appops get " + pkg + " RUN_ANY_IN_BACKGROUND");
+        }
         run(commands.toArray(new String[0]));
     }
 
