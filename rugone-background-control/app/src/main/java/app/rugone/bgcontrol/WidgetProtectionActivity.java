@@ -89,6 +89,24 @@ public final class WidgetProtectionActivity extends Activity {
         exitAudit.setOnClickListener(v -> choosePackagesForExitAudit());
         root.addView(exitAudit);
 
+        Button htcAudit = new Button(this);
+        htcAudit.setText("Проверить защиту HTC-виджетов");
+        htcAudit.setAllCaps(false);
+        htcAudit.setOnClickListener(v -> auditHtcWidgets());
+        root.addView(htcAudit);
+
+        Button disableScreenOffKiller = new Button(this);
+        disableScreenOffKiller.setText("Отключить PriScreenOffKiller для защиты виджетов");
+        disableScreenOffKiller.setAllCaps(false);
+        disableScreenOffKiller.setOnClickListener(v -> confirmDisableScreenOffKiller());
+        root.addView(disableScreenOffKiller);
+
+        TextView killerNote = new TextView(this);
+        killerNote.setText("На этом устройстве Android зафиксировал принудительное завершение HTC Weather Clock процессом PriScreenOffKiller. Отключение пакета для пользователя 0 блокирует его обычный запуск после перезагрузки, но не гарантирует защиту от других системных механизмов. После перезагрузки проверьте состояние кнопкой выше.");
+        killerNote.setTextSize(13);
+        killerNote.setPadding(0, dp(4), 0, dp(8));
+        root.addView(killerNote);
+
         Button strengthen = new Button(this);
         strengthen.setText("Применить расширенную защиту фона");
         strengthen.setAllCaps(false);
@@ -261,6 +279,35 @@ public final class WidgetProtectionActivity extends Activity {
                 commands.add("echo '=== Конец снимка. Отсутствие exit-info не означает отсутствие завершений: OEM может не сохранять или скрывать историю. ==='");
                 run(commands.toArray(new String[0]));
             })
+            .show();
+    }
+
+    private void auditHtcWidgets() {
+        run(new String[] {
+            "echo '=== ПРОВЕРКА ЗАЩИТЫ HTC-ВИДЖЕТОВ ==='",
+            "date",
+            "echo '=== Состояние PriScreenOffKiller (disabled packages) ==='; pm list packages -d | grep -F 'com.pri.screenoff.killer' || echo PACKAGE_NOT_IN_DISABLED_LIST",
+            "echo '=== Служба PriScreenOffKiller ==='; dumpsys activity services com.pri.screenoff.killer",
+            "echo '=== HTC Weather Clock: последние завершения ==='; dumpsys activity exit-info com.htc.widget.weatherclock",
+            "echo '=== HTC Calendar Widget: последние завершения ==='; dumpsys activity exit-info com.htc.calendarwidget",
+            "echo '=== Конец проверки. Сравнивай timestamp записей с моментом отключения пакета ==='"
+        });
+    }
+
+    private void confirmDisableScreenOffKiller() {
+        new AlertDialog.Builder(this)
+            .setTitle("Отключить PriScreenOffKiller?")
+            .setMessage("На этом устройстве Android записал завершения HTC Weather Clock, инициированные com.pri.screenoff.killer. Будет отключён пакет для пользователя 0, затем проверены его состояние, служба и история завершений обоих HTC-виджетов. Это обратимо, но может повлиять на очистку памяти производителя. Отключение не гарантирует защиту от других системных компонентов.")
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Отключить и проверить", (dialog, which) -> run(new String[] {
+                "echo '=== Отключение PriScreenOffKiller ==='",
+                "pm disable-user --user 0 com.pri.screenoff.killer",
+                "echo '=== Проверка disabled-user ==='; pm list packages -d | grep -F 'com.pri.screenoff.killer' || echo PACKAGE_NOT_IN_DISABLED_LIST",
+                "echo '=== Проверка службы ==='; dumpsys activity services com.pri.screenoff.killer",
+                "echo '=== HTC Weather Clock exit-info ==='; dumpsys activity exit-info com.htc.widget.weatherclock",
+                "echo '=== HTC Calendar Widget exit-info ==='; dumpsys activity exit-info com.htc.calendarwidget",
+                "echo '=== После перезагрузки снова нажмите «Проверить защиту HTC-виджетов» ==='"
+            }))
             .show();
     }
 
