@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#AEB8C4" android:strokeColor="#F07820" android:strokeWidth="1.8" android:pathData="M47.55,18.58 L49.39,12.25 L58.61,12.25 L60.45,18.58 L66.13,20.10 L70.88,15.54 L78.87,20.15 L77.29,26.55 L81.45,30.71 L87.85,29.13 L92.46,37.12 L87.90,41.87 L89.42,47.55 L95.75,49.39 L95.75,58.61 L89.42,60.45 L87.90,66.13 L92.46,70.88 L87.85,78.87 L81.45,77.29 L77.29,81.45 L78.87,87.85 L70.88,92.46 L66.13,87.90 L60.45,89.42 L58.61,95.75 L49.39,95.75 L47.55,89.42 L41.87,87.90 L37.12,92.46 L29.13,87.85 L30.71,81.45 L26.55,77.29 L20.15,78.87 L15.54,70.88 L20.10,66.13 L18.58,60.45 L12.25,58.61 L12.25,49.39 L18.58,47.55 L20.10,41.87 L15.54,37.12 L20.15,29.13 L26.55,30.71 L30.71,26.55 L29.13,20.15 L37.12,15.54 L41.87,20.10 Z"/>
-    <path android:fillColor="#111820" android:strokeColor="#F5A13B" android:strokeWidth="2.5" android:pathData="M54,27 A27,27 0,1 0,54.01 27 Z"/>
-    <path android:fillColor="#FF8618" android:pathData="M37,39 H57 C66,39 71,44 71,52 C71,59 66,63 59,64 L73,77 H59 L46,64 H45 V77 H37 Z M45,47 V57 H56 C60,57 63,55 63,52 C63,49 60,47 56,47 Z"/>
-</vector>
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/rugone_launcher"
+    android:inset="18dp" />
