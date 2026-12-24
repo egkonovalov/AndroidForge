@@ -138,6 +138,17 @@ public final class MainActivity extends Activity {
                 "pm enable --user 0 com.pri.screenoff.killer",
                 "pm list packages -d | grep com.pri.screenoff.killer"
             }));
+        addButton("Проверить состояние после перезагрузки", () -> runCommands(new String[] {
+            "pm list packages -d | grep com.pri.screenoff.killer",
+            "dumpsys activity services com.pri.screenoff.killer",
+            "dumpsys activity exit-info com.htc.widget.weatherclock",
+            "dumpsys activity exit-info com.htc.calendarwidget"
+        }));
+        TextView verifiedState = new TextView(this);
+        verifiedState.setText("Проверено на RugOne Xever 7 после перезагрузки: пакет com.pri.screenoff.killer отображается в списке отключённых (disabled-user), а команда dumpsys activity services com.pri.screenoff.killer возвращает (nothing). Это подтверждает, что служба не запущена и не должна выполнять свои фоновые остановки. Состояние HTC WeatherClock и HTC Calendar дополнительно проверяйте по exit-info; отсутствие новых записей USER REQUESTED / FORCE STOP со стороны com.pri.screenoff.killer будет признаком, что прежняя причина устранена.");
+        verifiedState.setTextSize(13);
+        verifiedState.setPadding(0, dp(6), 0, dp(8));
+        root.addView(verifiedState);
         addButton("Проверить службу и причины остановки HTC", () -> runCommands(new String[] {
             "dumpsys activity services com.pri.screenoff.killer",
             "dumpsys activity exit-info com.htc.widget.weatherclock",
@@ -194,8 +205,9 @@ public final class MainActivity extends Activity {
             "может означать лишь, что совпадений не найдено.\\n\\n" +
             "ВАЖНЫЕ ОГРАНИЧЕНИЯ\\n" +
             "Shizuku предоставляет ADB-привилегии, но это не root. Приложение управляет только " +
-            "перечисленными настройками DuraSpeed. PriScreenOffKiller и MBrain только диагностируются " +
-            "и не отключаются. Другие механизмы энергосбережения производителя могут продолжать работать. " +
+            "перечисленными настройками DuraSpeed. MBrain остаётся диагностическим. PriScreenOffKiller можно отключить для пользователя 0; после перезагрузки " +
+            "проверьте пакет через pm list packages -d и отсутствие службы через dumpsys activity services. " +
+            "Другие механизмы энергосбережения производителя могут продолжать работать. " +
             "На этом устройстве ScreenOffClean и PolicyLevel могут сбрасываться после перезагрузки.\\n\\n" +
             "ПОСЛЕ ПЕРЕЗАГРУЗКИ\\n" +
             "Обычно необходимо снова запустить службу Shizuku через беспроводную отладку. " +
