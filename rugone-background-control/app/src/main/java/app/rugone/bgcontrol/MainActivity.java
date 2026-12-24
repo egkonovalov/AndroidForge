@@ -140,10 +140,10 @@ public final class MainActivity extends Activity {
             }));
         addButton("Проверить состояние после перезагрузки", () -> runCommands(new String[] {
             "pm list packages -d | grep com.pri.screenoff.killer",
-            "dumpsys activity services com.pri.screenoff.killer",
+            "dumpsys activity services com.pri.screenoff.killer"
         }));
         TextView verifiedState = new TextView(this);
-        verifiedState.setText("Проверено на RugOne Xever 7 после перезагрузки: пакет com.pri.screenoff.killer отображается в списке отключённых (disabled-user), а команда dumpsys activity services com.pri.screenoff.killer возвращает (nothing). Это подтверждает, что служба не запущена и не должна выполнять свои фоновые остановки. Отсутствие работающей службы подтверждает, что компонент не выполняет фоновые остановки приложений.");
+        verifiedState.setText("Проверено на RugOne Xever 7 после перезагрузки: пакет com.pri.screenoff.killer отображается в списке отключённых (disabled-user), а команда dumpsys activity services com.pri.screenoff.killer возвращает (nothing). Это подтверждает, что служба не запущена и не выполняет фоновые остановки приложений.");
         verifiedState.setTextSize(13);
         verifiedState.setPadding(0, dp(6), 0, dp(8));
         root.addView(verifiedState);
