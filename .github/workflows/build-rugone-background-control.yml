@@ -7,6 +7,7 @@ on:
       - main
       - feature/prisysresmon-app-protection
       - feature/widget-freeze-protection
+      - feature/widget-background-policy
     paths:
       - 'rugone-background-control/**'
       - '.github/workflows/build-rugone-background-control.yml'
