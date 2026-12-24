@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <queries>
         <package android:name="moe.shizuku.privileged.api" />
+        <intent><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /></intent>
     </queries>
 
     <application
@@ -10,6 +12,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="RugOne Background Control"
         android:theme="@style/AppTheme">
+        <activity android:name=".WidgetProtectionActivity" android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true">
