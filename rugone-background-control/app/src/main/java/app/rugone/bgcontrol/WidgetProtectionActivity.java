@@ -86,19 +86,19 @@ public final class WidgetProtectionActivity extends Activity {
         Button strengthen = new Button(this);
         strengthen.setText("Применить расширенную защиту фона");
         strengthen.setAllCaps(false);
-        strengthen.setOnClickListener(v -> applyBackgroundPolicy());
+        strengthen.setOnClickListener(v -> choosePackagesForPolicy(1));
         root.addView(strengthen);
 
         Button checkBackground = new Button(this);
         checkBackground.setText("Проверить ограничения фоновой работы");
         checkBackground.setAllCaps(false);
-        checkBackground.setOnClickListener(v -> checkBackgroundPolicy());
+        checkBackground.setOnClickListener(v -> choosePackagesForPolicy(2));
         root.addView(checkBackground);
 
         Button resetBackground = new Button(this);
         resetBackground.setText("Вернуть app-ops к стандартным значениям");
         resetBackground.setAllCaps(false);
-        resetBackground.setOnClickListener(v -> resetBackgroundPolicy());
+        resetBackground.setOnClickListener(v -> choosePackagesForPolicy(3));
         root.addView(resetBackground);
 
         TextView policyNote = new TextView(this);
@@ -218,15 +218,38 @@ public final class WidgetProtectionActivity extends Activity {
             .show();
     }
 
-    private void applyBackgroundPolicy() {
+    private void choosePackagesForPolicy(int action) {
         if (packages.isEmpty()) discover();
-        if (packages.isEmpty()) {
-            report.setText("Нет обнаруженных поставщиков виджетов или лаунчера.");
-            return;
-        }
+        if (packages.isEmpty()) return;
+        boolean[] checked = new boolean[packages.size()];
+        for (int i = 0; i < checked.length; i++) checked[i] = true;
+        String title = action == 1 ? "Для каких приложений применить защиту?"
+            : action == 2 ? "Для каких приложений проверить ограничения?"
+            : "Для каких приложений вернуть app-ops?";
+        String positive = action == 1 ? "Применить" : action == 2 ? "Проверить" : "Вернуть";
+        new AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMultiChoiceItems(labels.toArray(new String[0]), checked,
+                (dialog, which, isChecked) -> checked[which] = isChecked)
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton(positive, (dialog, which) -> {
+                ArrayList<String> selected = new ArrayList<>();
+                for (int i = 0; i < checked.length; i++) if (checked[i]) selected.add(packages.get(i));
+                if (selected.isEmpty()) {
+                    Toast.makeText(this, "Ничего не выбрано", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (action == 1) applyBackgroundPolicy(selected);
+                else if (action == 2) checkBackgroundPolicy(selected);
+                else resetBackgroundPolicy(selected);
+            })
+            .show();
+    }
+
+    private void applyBackgroundPolicy(ArrayList<String> targets) {
         ArrayList<String> commands = new ArrayList<>();
         commands.add("echo '=== Применение расширенной защиты фоновой работы ==='");
-        for (String pkg : packages) {
+        for (String pkg : targets) {
             if (!pkg.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) continue;
             commands.add("echo '--- " + pkg + " ---'");
             commands.add("cmd deviceidle whitelist +" + pkg);
@@ -242,15 +265,10 @@ public final class WidgetProtectionActivity extends Activity {
         run(commands.toArray(new String[0]));
     }
 
-    private void resetBackgroundPolicy() {
-        if (packages.isEmpty()) discover();
-        if (packages.isEmpty()) {
-            report.setText("Нет обнаруженных поставщиков виджетов или лаунчера.");
-            return;
-        }
+    private void resetBackgroundPolicy(ArrayList<String> targets) {
         ArrayList<String> commands = new ArrayList<>();
         commands.add("echo '=== Возврат app-ops к стандартным значениям ==='");
-        for (String pkg : packages) {
+        for (String pkg : targets) {
             if (!pkg.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) continue;
             commands.add("echo '--- " + pkg + " ---'");
             commands.add("cmd appops set " + pkg + " RUN_IN_BACKGROUND default");
@@ -261,14 +279,9 @@ public final class WidgetProtectionActivity extends Activity {
         run(commands.toArray(new String[0]));
     }
 
-    private void checkBackgroundPolicy() {
-        if (packages.isEmpty()) discover();
-        if (packages.isEmpty()) {
-            report.setText("Нет обнаруженных поставщиков виджетов или лаунчера.");
-            return;
-        }
+    private void checkBackgroundPolicy(ArrayList<String> targets) {
         ArrayList<String> commands = new ArrayList<>();
-        for (String pkg : packages) {
+        for (String pkg : targets) {
             if (!pkg.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) continue;
             commands.add("echo '--- " + pkg + " ---'");
             commands.add("cmd appops get " + pkg + " RUN_IN_BACKGROUND");
