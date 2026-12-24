@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RugOne Background Control — Руководство</title>
+<style>
+body{font-family:Arial,"DejaVu Sans",sans-serif;line-height:1.58;color:#202124;max-width:900px;margin:36px auto;padding:0 22px}
+h1,h2{color:#17365d}h1{font-size:2em;border-bottom:2px solid #17365d;padding-bottom:12px}
+h2{margin-top:30px;border-bottom:1px solid #ccd3dc;padding-bottom:5px}
+code,pre{font-family:Consolas,monospace;background:#f2f4f7;border-radius:4px}
+code{padding:2px 5px}pre{padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{background:#fff7df;border-left:4px solid #d59b20;padding:10px 14px;margin:16px 0}
+.small{color:#5f6368;font-size:.92em}
+@media print{body{margin:15mm auto;padding:0}h2{break-after:avoid}pre,.note{break-inside:avoid}}
+</style>
+</head>
+<body>
+<h1>RugOne Background Control</h1>
+<p><strong>Руководство пользователя и техническая документация</strong></p>
+<p class="small">Версия документа: 1.0 · Проект: AndroidForge / rugone-background-control</p>
+
+<h2>1. Назначение</h2>
+<p>RugOne Background Control — утилита для диагностики и управления отдельными механизмами фонового энергосбережения на RugOne Xever 7 под Android 16. Приложение использует Shizuku для выполнения разрешённых ADB shell-команд. Root-доступ не требуется; Shizuku не предоставляет полномочия root.</p>
+
+<h2>2. Требования</h2>
+<ul>
+<li>Целевая проверенная конфигурация: RugOne Xever 7, Android 16 (API 36).</li>
+<li>Установленный и запущенный Shizuku (в проекте используется Shizuku API 13.1.5 bridge).</li>
+<li>Включённые параметры разработчика и беспроводная отладка для запуска Shizuku без root.</li>
+<li>Приложению выдано разрешение Shizuku.</li>
+</ul>
+
+<h2>3. Подключение Shizuku</h2>
+<ol>
+<li>Откройте параметры разработчика и включите беспроводную отладку.</li>
+<li>Запустите Shizuku предусмотренным приложением способом сопряжения и запуска.</li>
+<li>Откройте RugOne Background Control и предоставьте разрешение Shizuku.</li>
+<li>После перезагрузки проверьте, запущен ли Shizuku; при необходимости запустите его повторно.</li>
+</ol>
+
+<h2>4. Управление DuraSpeed</h2>
+<p>Проверка состояния и конфигурации:</p>
+<pre>dumpsys duraspeed status
+dumpsys duraspeed config</pre>
+<p>Отключение очистки при выключенном экране и снижение уровня политики:</p>
+<pre>dumpsys duraspeed screenoffclean false
+dumpsys duraspeed policylevel 1</pre>
+<p>Восстановление ранее наблюдавшихся исходных значений, если это необходимо:</p>
+<pre>dumpsys duraspeed screenoffclean true
+dumpsys duraspeed policylevel 6</pre>
+<div class="note"><strong>Важно.</strong> Состояние и параметры могут сбрасываться после перезагрузки. После изменения проверяйте конфигурацию командой <code>dumpsys duraspeed config</code>. Не выполняйте восстановление автоматически, если текущая конфигурация работает корректно.</div>
+
+<h2>5. Управление системным компонентом очистки</h2>
+<p>Пакет компонента: <code>com.pri.screenoff.killer</code>.</p>
+<p>Проверка отключённых пакетов и работающих служб:</p>
+<pre>pm list packages -d | grep com.pri.screenoff.killer
+dumpsys activity services com.pri.screenoff.killer</pre>
+<p>Отключение для пользователя 0:</p>
+<pre>pm disable-user --user 0 com.pri.screenoff.killer</pre>
+<p>Повторное включение:</p>
+<pre>pm enable --user 0 com.pri.screenoff.killer</pre>
+<div class="note"><strong>Предупреждение.</strong> Отключение компонента может влиять на фоновые процессы разных приложений, а не только на виджеты. Уже запущенная служба может оставаться активной до перезагрузки. Не отключайте другие системные пакеты без отдельной диагностики.</div>
+
+<h2>6. Проверка после изменений</h2>
+<ol>
+<li>Проверьте, что DuraSpeed сообщает <code>status false</code>.</li>
+<li>Если выбран описанный режим, проверьте <code>ScreenOffClean: false</code> и <code>PolicyLevel: 1</code>.</li>
+<li>Если системный компонент отключался, проверьте его состояние через список отключённых пакетов.</li>
+<li>После перезагрузки проверьте, что служба компонента не активна.</li>
+<li>Проведите ночной тест: убедитесь, что часы, погода и другие фоновые элементы обновляются после длительного выключения экрана.</li>
+</ol>
+
+<h2>7. Ограничения и безопасность</h2>
+<ul>
+<li>Shizuku выполняет команды с полномочиями ADB shell, а не root.</li>
+<li>Android Doze, App Standby и другие OEM-механизмы могут продолжать ограничивать фоновые задачи.</li>
+<li>Отключение DuraSpeed не гарантирует устранения всех причин задержек обновления.</li>
+<li>Не изменяйте SELinux, системные свойства и неизвестные службы обходными методами.</li>
+<li>Перед отключением системного компонента оцените возможные побочные эффекты.</li>
+</ul>
+
+<h2>8. Сборка проекта</h2>
+<p>Исходный код: <a href="https://github.com/egkonovalov/AndroidForge">github.com/egkonovalov/AndroidForge</a><br>Каталог проекта: <code>rugone-background-control</code></p>
+<p>Сборка debug APK из корня проекта:</p>
+<pre>./gradlew --no-daemon assembleDebug</pre>
+<p>Ожидаемый APK: <code>app/build/outputs/apk/debug/app-debug.apk</code>.</p>
+<p>Debug APK предназначен для тестирования. Для распространения может потребоваться подписание собственным ключом.</p>
+
+<h2>9. Проверенная конфигурация</h2>
+<p>В ходе диагностики на RugOne Xever 7 была подтверждена конфигурация DuraSpeed: <code>status false</code>, <code>ScreenOffClean false</code>, <code>PolicyLevel 1</code>. Для системного компонента очистки ранее проверялись состояние <code>disabled-user</code> и отсутствие активной службы после перезагрузки. Эти наблюдения относятся к тестовому устройству и не гарантируют идентичного поведения на других прошивках.</p>
+
+<p class="small">Документ подготовлен для проекта RugOne Background Control.</p>
+</body>
+</html>
