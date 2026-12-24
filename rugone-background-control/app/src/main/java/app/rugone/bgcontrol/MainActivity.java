@@ -267,12 +267,13 @@ public final class MainActivity extends Activity {
                 совпадение package ID в /system/etc/pre_sk_list.xml и затем показывает whitelist.
                 «Проверить Doze и список PriSysResMon» — показывает whitelist, доступное
                 содержимое pre_sk_list.xml и признаки активных служб PriSysResMon.
-                «Применить расширенную защиту фона» — для всех обнаруженных поставщиков
-                виджетов и лаунчера разрешает RUN_IN_BACKGROUND и RUN_ANY_IN_BACKGROUND,
-                переводит пакет в standby bucket active и проверяет результат.
-                «Проверить ограничения фоновой работы» — показывает app-ops, standby bucket
-                и наличие пакета в Doze whitelist.
-                «Вернуть app-ops к стандартным значениям» — возвращает оба app-op в default.
+                «Применить расширенную защиту фона» — предлагает выбрать обнаруженные пакеты
+                (по умолчанию выбраны все), разрешает для выбранных RUN_IN_BACKGROUND и
+                RUN_ANY_IN_BACKGROUND, переводит их в standby bucket active и проверяет результат.
+                «Проверить ограничения фоновой работы» — предлагает выбрать пакеты и показывает
+                для них app-ops, standby bucket и наличие в Doze whitelist.
+                «Вернуть app-ops к стандартным значениям» — предлагает выбрать пакеты и
+                возвращает для них оба app-op в default.
                 Doze whitelist при этом сохраняется. Android может автоматически изменить
                 standby bucket. Эти действия не отключают OEM-службы и не гарантируют
                 защиту от принудительного завершения процессов производителем.
