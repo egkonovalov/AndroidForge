@@ -1,0 +1,245 @@
+package app.rugone.bgcontrol;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProviderInfo;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import rikka.shizuku.Shizuku;
+
+public final class WidgetProtectionActivity extends Activity {
+    private static final int REQUEST_CODE = 4118;
+    private final ArrayList<String> packages = new ArrayList<>();
+    private final ArrayList<String> labels = new ArrayList<>();
+    private TextView report;
+    private Runnable pending;
+
+    private final Shizuku.OnRequestPermissionResultListener permissionListener =
+        (requestCode, grantResult) -> {
+            if (requestCode != REQUEST_CODE) return;
+            if (grantResult == PackageManager.PERMISSION_GRANTED) {
+                Runnable task = pending;
+                pending = null;
+                if (task != null) task.run();
+            } else {
+                pending = null;
+                Toast.makeText(this, "Разрешение Shizuku не предоставлено", Toast.LENGTH_LONG).show();
+            }
+        };
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        Shizuku.addRequestPermissionResultListener(permissionListener);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int p = dp(16);
+        root.setPadding(p, p, p, p);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(root);
+        setContentView(scroll);
+
+        TextView intro = new TextView(this);
+        intro.setText("Поиск установленных поставщиков виджетов и домашнего лаунчера. Можно выбрать нужные пакеты и добавить их в Doze whitelist. Это снижает ограничения Android, но не запрещает OEM-службам завершать процессы.");
+        intro.setTextSize(14);
+        root.addView(intro);
+
+        Button scan = new Button(this);
+        scan.setText("Обнаружить виджеты и лаунчер");
+        scan.setAllCaps(false);
+        scan.setOnClickListener(v -> discover());
+        root.addView(scan);
+
+        Button protect = new Button(this);
+        protect.setText("Добавить выбранные пакеты в Doze");
+        protect.setAllCaps(false);
+        protect.setOnClickListener(v -> choosePackages());
+        root.addView(protect);
+
+        Button diagnostics = new Button(this);
+        diagnostics.setText("Проверить Doze и список PriSysResMon");
+        diagnostics.setAllCaps(false);
+        diagnostics.setOnClickListener(v -> run(new String[] {
+            "cmd deviceidle whitelist",
+            "if [ -r /system/etc/pre_sk_list.xml ]; then cat /system/etc/pre_sk_list.xml; else echo NO_READ_ACCESS:/system/etc/pre_sk_list.xml; fi",
+            "dumpsys activity services | grep -Ei 'PrizeKillManagerService|PriKillManagerService|SysResMon'"
+        }));
+        root.addView(diagnostics);
+
+        report = new TextView(this);
+        report.setTextSize(13);
+        report.setTextIsSelectable(true);
+        report.setPadding(0, dp(12), 0, dp(12));
+        root.addView(report, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        Button close = new Button(this);
+        close.setText("Назад");
+        close.setAllCaps(false);
+        close.setOnClickListener(v -> finish());
+        root.addView(close);
+        discover();
+    }
+
+    @Override protected void onDestroy() {
+        Shizuku.removeRequestPermissionResultListener(permissionListener);
+        super.onDestroy();
+    }
+
+    private void discover() {
+        packages.clear();
+        labels.clear();
+        LinkedHashMap<String, String> found = new LinkedHashMap<>();
+
+        try {
+            AppWidgetManager manager = AppWidgetManager.getInstance(this);
+            for (AppWidgetProviderInfo info : manager.getInstalledProviders()) {
+                if (info == null || info.provider == null) continue;
+                String pkg = info.provider.getPackageName();
+                String label;
+                try {
+                    CharSequence value = info.loadLabel(getPackageManager());
+                    label = value == null ? pkg : value.toString();
+                } catch (Exception e) {
+                    label = pkg;
+                }
+                found.put(pkg, label + " — поставщик виджета");
+            }
+        } catch (Exception e) {
+            report.setText("Не удалось получить список поставщиков виджетов: " + e.getMessage());
+        }
+
+        try {
+            Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+            ActivityInfo activity = getPackageManager().resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)
+                .activityInfo;
+            if (activity != null) {
+                String pkg = activity.packageName;
+                String old = found.get(pkg);
+                found.put(pkg, (old == null ? appLabel(pkg) : old) + " — домашний лаунчер");
+            }
+        } catch (Exception e) {
+            report.append("\nНе удалось определить лаунчер: " + e.getMessage());
+        }
+
+        for (Map.Entry<String, String> entry : found.entrySet()) {
+            packages.add(entry.getKey());
+            labels.add(entry.getValue() + "\n" + entry.getKey());
+        }
+
+        if (packages.isEmpty()) {
+            report.setText("Поставщики виджетов не обнаружены. Проверь разрешения/видимость пакетов Android.");
+        } else {
+            StringBuilder b = new StringBuilder("Найдено пакетов: ").append(packages.size()).append("\n\n");
+            for (String label : labels) b.append("• ").append(label).append("\n\n");
+            b.append("Это все обнаруженные установленные поставщики виджетов, а не только виджеты, уже размещённые на рабочем столе.");
+            report.setText(b.toString());
+        }
+    }
+
+    private String appLabel(String pkg) {
+        try {
+            return getPackageManager().getApplicationLabel(
+                getPackageManager().getApplicationInfo(pkg, 0)).toString();
+        } catch (Exception e) {
+            return pkg;
+        }
+    }
+
+    private void choosePackages() {
+        if (packages.isEmpty()) {
+            discover();
+            if (packages.isEmpty()) return;
+        }
+        boolean[] checked = new boolean[packages.size()];
+        for (int i = 0; i < checked.length; i++) checked[i] = true;
+        new AlertDialog.Builder(this)
+            .setTitle("Какие пакеты защитить?")
+            .setMultiChoiceItems(labels.toArray(new String[0]), checked,
+                (dialog, which, isChecked) -> checked[which] = isChecked)
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Добавить", (dialog, which) -> {
+                ArrayList<String> selected = new ArrayList<>();
+                for (int i = 0; i < checked.length; i++) if (checked[i]) selected.add(packages.get(i));
+                if (selected.isEmpty()) {
+                    Toast.makeText(this, "Ничего не выбрано", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                ArrayList<String> commands = new ArrayList<>();
+                for (String pkg : selected) {
+                    if (!pkg.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) continue;
+                    commands.add("cmd deviceidle whitelist +" + pkg);
+                    commands.add("echo '--- PriSysResMon entry: " + pkg + " ---'; if [ -r /system/etc/pre_sk_list.xml ]; then grep -n -F '" + pkg + "' /system/etc/pre_sk_list.xml || echo NOT_FOUND_IN_DEFAULT_LIST; else echo NO_READ_ACCESS; fi");
+                }
+                commands.add("cmd deviceidle whitelist");
+                run(commands.toArray(new String[0]));
+            })
+            .show();
+    }
+
+    private void run(String[] commands) {
+        if (!Shizuku.pingBinder()) {
+            report.setText("Shizuku не запущен. Запусти Shizuku и повтори действие.");
+            return;
+        }
+        if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+            pending = () -> execute(commands);
+            Shizuku.requestPermission(REQUEST_CODE);
+            report.setText("Ожидаю разрешение Shizuku.");
+            return;
+        }
+        execute(commands);
+    }
+
+    private void execute(String[] commands) {
+        report.setText("Выполняю команды…");
+        new Thread(() -> {
+            StringBuilder out = new StringBuilder();
+            for (String command : commands) {
+                out.append("$ ").append(command).append("\n");
+                try {
+                    java.lang.reflect.Method method = Shizuku.class.getDeclaredMethod(
+                        "newProcess", String[].class, String[].class, String.class);
+                    method.setAccessible(true);
+                    Process process = (Process) method.invoke(null,
+                        new String[] {"sh", "-c", command + " 2>&1"}, null, null);
+                    ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+                    try (InputStream in = process.getInputStream()) {
+                        byte[] data = new byte[4096];
+                        int n;
+                        while ((n = in.read(data)) != -1) buffer.write(data, 0, n);
+                    }
+                    int code = process.waitFor();
+                    String value = buffer.toString(StandardCharsets.UTF_8.name()).trim();
+                    if (!value.isEmpty()) out.append(value).append("\n");
+                    out.append("Код завершения: ").append(code).append("\n\n");
+                } catch (Exception e) {
+                    out.append("ОШИБКА: ").append(e.getClass().getSimpleName())
+                        .append(": ").append(e.getMessage()).append("\n\n");
+                }
+            }
+            runOnUiThread(() -> report.setText(out.toString()));
+        }).start();
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+}
