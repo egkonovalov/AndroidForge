@@ -9,7 +9,9 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.text.InputType;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -80,7 +82,7 @@ public final class MainActivity extends Activity {
         root.addView(title);
 
         TextView intro = new TextView(this);
-        intro.setText("Автоматическое управление фоновыми ограничителями RugOne Xever 7. Команды выполняются самим приложением через Shizuku с ADB-привилегиями.");
+        intro.setText("Диагностика и адресная настройка фоновых ограничений Android. Команды выполняются через Shizuku с ADB-привилегиями; root не требуется. Доступность команд зависит от прошивки.");
         intro.setTextSize(14);
         intro.setPadding(0, dp(8), 0, dp(12));
         root.addView(intro);
@@ -98,7 +100,24 @@ public final class MainActivity extends Activity {
             "pm list packages -d | grep -i duraspeed",
             "pm list packages | grep -i com.pri.screenoff.killer",
             "dumpsys activity services com.pri.screenoff.killer",
-            "dumpsys activity services | grep -i MBrain"
+            "dumpsys activity services | grep -i MBrain",
+            "pm list packages | grep -Ei 'sysresmon|resmon|prikill'",
+            "dumpsys activity services | grep -Ei 'PrizeKillManagerService|PriKillManagerService|SysResMon'",
+            "dumpsys deviceidle whitelist",
+            "dumpsys deviceidle",
+            "for f in /system/etc/pre_sk_list.xml /data/system/cloudlist/smartkill.xml /data/system/recenttask/locked_apps.xml; do echo === $f; if [ -r \"$f\" ]; then cat \"$f\"; else echo NO_READ_ACCESS; fi; done"
+        }));
+
+        heading("Защита выбранных приложений (Doze whitelist)");
+        TextView whitelistInfo = new TextView(this);
+        whitelistInfo.setText("Добавление приложения в системный список исключений Doze уменьшает ограничения Android в режиме ожидания. Это НЕ гарантирует защиту от собственных команд завершения процессов производителя, включая PriSysResMon и PriScreenOffKiller. Компоненты производителя этим разделом не отключаются.");
+        whitelistInfo.setTextSize(13);
+        root.addView(whitelistInfo);
+        addButton("Добавить приложение в исключения Doze", () -> promptDozeWhitelist(true));
+        addButton("Убрать приложение из исключений Doze", () -> promptDozeWhitelist(false));
+        addButton("Проверить исключения Doze", () -> runCommands(new String[] {
+            "cmd deviceidle whitelist",
+            "dumpsys deviceidle whitelist"
         }));
 
         heading("Отключение DuraSpeed");
@@ -223,6 +242,36 @@ public final class MainActivity extends Activity {
             .setTitle("Руководство пользователя")
             .setView(manualScroll)
             .setPositiveButton("Закрыть", null)
+            .show();
+    }
+
+
+    private void promptDozeWhitelist(boolean add) {
+        EditText packageInput = new EditText(this);
+        packageInput.setSingleLine(true);
+        packageInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        packageInput.setHint("например, com.example.app");
+        String action = add ? "Добавить" : "Убрать";
+        new AlertDialog.Builder(this)
+            .setTitle(action + " приложение " + (add ? "в" : "из") + " исключений Doze")
+            .setMessage("Введи точное имя пакета Android. Это меняет только системный Doze whitelist и не блокирует команды производителя.")
+            .setView(packageInput)
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton(action, (dialog, which) -> {
+                String packageName = packageInput.getText().toString().trim();
+                if (!packageName.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) {
+                    new AlertDialog.Builder(this)
+                        .setMessage("Некорректное имя пакета. Используй формат com.example.app.")
+                        .setPositiveButton("OK", null)
+                        .show();
+                    return;
+                }
+                String sign = add ? "+" : "-";
+                runCommands(new String[] {
+                    "cmd deviceidle whitelist " + sign + packageName,
+                    "cmd deviceidle whitelist"
+                });
+            })
             .show();
     }
 
