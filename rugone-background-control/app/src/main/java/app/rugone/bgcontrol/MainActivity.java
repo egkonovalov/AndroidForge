@@ -122,6 +122,8 @@ public final class MainActivity extends Activity {
             "cmd deviceidle whitelist",
             "dumpsys deviceidle whitelist"
         }));
+        addButton("Защита виджетов и лаунчера", () -> startActivity(
+            new Intent(this, WidgetProtectionActivity.class)));
 
         heading("Отключение DuraSpeed");
         TextView warning = new TextView(this);
