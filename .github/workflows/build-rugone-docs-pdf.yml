@@ -1,0 +1,46 @@
+name: Build RugOne Background Control PDF
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "rugone-background-control/docs/MANUAL.html"
+      - ".github/workflows/build-rugone-docs-pdf.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-pdf:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y             libcairo2             libffi-dev             libgdk-pixbuf-2.0-0             libpango-1.0-0             libpangocairo-1.0-0             shared-mime-info             fonts-dejavu-core
+
+      - name: Install WeasyPrint
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install weasyprint
+
+      - name: Generate PDF
+        run: |
+          .venv/bin/weasyprint             rugone-background-control/docs/MANUAL.html             RugOne-Background-Control-Manual.pdf
+
+      - name: Upload PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: RugOne-Background-Control-Manual-PDF
+          path: RugOne-Background-Control-Manual.pdf
+          if-no-files-found: error
+          retention-days: 90
