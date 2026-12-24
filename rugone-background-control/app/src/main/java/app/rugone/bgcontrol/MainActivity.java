@@ -173,11 +173,13 @@ public final class MainActivity extends Activity {
         resmonWarning.setTextSize(13);
         root.addView(resmonWarning);
         addButton("Проверить PriSysResMon", () -> runCommands(new String[] {
-            "pm list packages | grep com.pri.sysresmon",
+            "pm path com.pri.sysresmon",
             "pm list packages -d | grep com.pri.sysresmon",
+            "dumpsys package com.pri.sysresmon | grep -Ei 'versionName|codePath|enabled|flags'",
             "dumpsys activity services | grep -Ei 'PrizeKillManagerService|PriKillManagerService|com.pri.sysresmon'",
             "getprop persist.sys.resmon.flg",
-            "getprop persist.sys.resmon.flg_dbg"
+            "getprop persist.sys.resmon.flg_dbg",
+            "for f in /system/etc/pre_sk_list.xml /system/etc/res_mon_cfg_override.cfg /data/system/cloudlist/smartkill.xml /data/system/recenttask/locked_apps.xml /data/system/res_mon_cfg_override_dbg.cfg /sys/devices/virtual/misc/resmon/parameters/enable /sys/devices/virtual/misc/resmon/parameters/cpuload_thresh /sys/devices/virtual/misc/resmon/parameters/io_thresh /sys/devices/virtual/misc/resmon/parameters/mem_thresh /sys/devices/virtual/misc/resmon/parameters/trigger_time; do echo === $f; if [ -r \"$f\" ]; then cat \"$f\"; else ls -l \"$f\" 2>&1; echo NO_READ_ACCESS; fi; done"
         }));
         addButton("Попытаться отключить PriSysResMon", () -> confirmKillerChange(
             "Отключить PriSysResMon?",
