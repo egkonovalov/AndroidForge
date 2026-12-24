@@ -58,34 +58,34 @@ jobs:
           a { color: #1558a6; text-decoration: none; }
           blockquote { border-left: 3px solid #d59b20; padding-left: 10pt; color: #4b5563; }
           </style></head><body>""" + body + "</body></html>"
-          Path("RugOne-Background-Control-1.3.3-Manual.html").write_text(html, encoding="utf-8")
+          Path("RugOne-Background-Control-1.3.4-Manual.html").write_text(html, encoding="utf-8")
           PY
 
       - name: Generate PDF
         run: |
-          weasyprint RugOne-Background-Control-1.3.3-Manual.html RugOne-Background-Control-1.3.3-Manual.pdf
-          test -s RugOne-Background-Control-1.3.3-Manual.pdf
-          file RugOne-Background-Control-1.3.3-Manual.pdf
+          weasyprint RugOne-Background-Control-1.3.4-Manual.html RugOne-Background-Control-1.3.4-Manual.pdf
+          test -s RugOne-Background-Control-1.3.4-Manual.pdf
+          file RugOne-Background-Control-1.3.4-Manual.pdf
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RugOne-Background-Control-1.3.3-Manual-PDF
-          path: RugOne-Background-Control-1.3.3-Manual.pdf
+          name: RugOne-Background-Control-1.3.4-Manual-PDF
+          path: RugOne-Background-Control-1.3.4-Manual.pdf
           if-no-files-found: error
           retention-days: 90
 
       - name: Publish PDF as a direct GitHub release download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: rugone-background-control-manual-v1.3.3
-          name: RugOne Background Control 1.3.3 — Руководство PDF
+          tag_name: rugone-background-control-manual-v1.3.4
+          name: RugOne Background Control 1.3.4 — Руководство PDF
           target_commitish: ${{ github.sha }}
-          files: RugOne-Background-Control-1.3.3-Manual.pdf
+          files: RugOne-Background-Control-1.3.4-Manual.pdf
           overwrite_files: true
           make_latest: false
           body: |
-            PDF-руководство пользователя для RugOne Background Control 1.3.3.
+            PDF-руководство пользователя для RugOne Background Control 1.3.4.
             Сформировано непосредственно из rugone-background-control/docs/MANUAL.md в репозитории.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
