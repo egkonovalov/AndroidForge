@@ -269,9 +269,12 @@ public final class MainActivity extends Activity {
                 содержимое pre_sk_list.xml и признаки активных служб PriSysResMon.
                 «Применить расширенную защиту фона» — предлагает выбрать обнаруженные пакеты
                 (по умолчанию выбраны все), разрешает для выбранных RUN_IN_BACKGROUND и
-                RUN_ANY_IN_BACKGROUND, переводит их в standby bucket active и проверяет результат.
+                RUN_ANY_IN_BACKGROUND, запрашивает standby bucket active и проверяет результат.
                 «Проверить ограничения фоновой работы» — предлагает выбрать пакеты и показывает
                 для них app-ops, standby bucket и наличие в Doze whitelist.
+                Число 5 в выводе am get-standby-bucket означает категорию EXEMPTED (исключённое
+                приложение), а не ACTIVE. Это допустимая системная категория; Android или
+                прошивка могут назначить её самостоятельно. Проверяй также app-ops и Doze whitelist.
                 «Вернуть app-ops к стандартным значениям» — предлагает выбрать пакеты и
                 возвращает для них оба app-op в default.
                 Doze whitelist при этом сохраняется. Android может автоматически изменить
