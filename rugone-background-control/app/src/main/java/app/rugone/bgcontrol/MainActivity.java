@@ -167,6 +167,34 @@ public final class MainActivity extends Activity {
         verifiedState.setPadding(0, dp(6), 0, dp(8));
         root.addView(verifiedState);
 
+        heading("PriSysResMon — управление");
+        TextView resmonWarning = new TextView(this);
+        resmonWarning.setText("PriSysResMon — системный монитор ресурсов производителя. Он может завершать фоновые процессы через привилегированные системные вызовы. Попытка отключения обратима, но может быть запрещена прошивкой или повлиять на системное управление памятью. Перед отключением убедись, что можешь вернуть пакет кнопкой ниже.");
+        resmonWarning.setTextSize(13);
+        root.addView(resmonWarning);
+        addButton("Проверить PriSysResMon", () -> runCommands(new String[] {
+            "pm list packages | grep com.pri.sysresmon",
+            "pm list packages -d | grep com.pri.sysresmon",
+            "dumpsys activity services | grep -Ei 'PrizeKillManagerService|PriKillManagerService|com.pri.sysresmon'",
+            "getprop persist.sys.resmon.flg",
+            "getprop persist.sys.resmon.flg_dbg"
+        }));
+        addButton("Попытаться отключить PriSysResMon", () -> confirmKillerChange(
+            "Отключить PriSysResMon?",
+            "Будет выполнена команда pm disable-user --user 0 com.pri.sysresmon. Это обратимое действие для пользователя 0. На некоторых прошивках Android команда будет запрещена. Не отключай компонент, если не готов проверить работу телефона и при необходимости включить его обратно.",
+            new String[] {
+                "pm disable-user --user 0 com.pri.sysresmon",
+                "pm list packages -d | grep com.pri.sysresmon",
+                "dumpsys activity services | grep -Ei 'PrizeKillManagerService|PriKillManagerService|com.pri.sysresmon'"
+            }));
+        addButton("Включить PriSysResMon обратно", () -> confirmKillerChange(
+            "Восстановить PriSysResMon?",
+            "Пакет com.pri.sysresmon снова станет доступен для пользователя 0.",
+            new String[] {
+                "pm enable --user 0 com.pri.sysresmon",
+                "pm list packages -d | grep com.pri.sysresmon"
+            }));
+
         heading("Результат выполнения");
         output = new TextView(this);
         output.setTextIsSelectable(true);
