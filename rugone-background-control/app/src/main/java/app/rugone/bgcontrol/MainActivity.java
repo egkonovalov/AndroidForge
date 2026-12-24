@@ -267,6 +267,15 @@ public final class MainActivity extends Activity {
                 совпадение package ID в /system/etc/pre_sk_list.xml и затем показывает whitelist.
                 «Проверить Doze и список PriSysResMon» — показывает whitelist, доступное
                 содержимое pre_sk_list.xml и признаки активных служб PriSysResMon.
+                «Применить расширенную защиту фона» — для всех обнаруженных поставщиков
+                виджетов и лаунчера разрешает RUN_IN_BACKGROUND и RUN_ANY_IN_BACKGROUND,
+                переводит пакет в standby bucket active и проверяет результат.
+                «Проверить ограничения фоновой работы» — показывает app-ops, standby bucket
+                и наличие пакета в Doze whitelist.
+                «Вернуть app-ops к стандартным значениям» — возвращает оба app-op в default.
+                Doze whitelist при этом сохраняется. Android может автоматически изменить
+                standby bucket. Эти действия не отключают OEM-службы и не гарантируют
+                защиту от принудительного завершения процессов производителем.
                 «Назад» возвращает на главный экран.
                 NOT_FOUND_IN_DEFAULT_LIST означает, что пакет не найден в проверяемом файле.
                 NO_READ_ACCESS означает отсутствие права чтения, а не отсутствие файла.
