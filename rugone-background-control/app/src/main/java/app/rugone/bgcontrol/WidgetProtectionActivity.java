@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProviderInfo;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.ViewGroup;
@@ -20,6 +21,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -57,12 +59,12 @@ public final class WidgetProtectionActivity extends Activity {
         setContentView(scroll);
 
         TextView intro = new TextView(this);
-        intro.setText("Поиск установленных поставщиков виджетов и домашнего лаунчера. Можно выбрать нужные пакеты и добавить их в Doze whitelist. Это снижает ограничения Android, но не запрещает OEM-службам завершать процессы.");
+        intro.setText("Универсальное управление фоновыми приложениями. Выберите любые установленные приложения для диагностики и настройки ограничений Android. Это не запрещает OEM-службам завершать процессы.");
         intro.setTextSize(14);
         root.addView(intro);
 
         Button scan = new Button(this);
-        scan.setText("Обнаружить виджеты и лаунчер");
+        scan.setText("Обнаружить установленные приложения");
         scan.setAllCaps(false);
         scan.setOnClickListener(v -> discover());
         root.addView(scan);
@@ -89,23 +91,11 @@ public final class WidgetProtectionActivity extends Activity {
         exitAudit.setOnClickListener(v -> choosePackagesForExitAudit());
         root.addView(exitAudit);
 
-        Button htcAudit = new Button(this);
-        htcAudit.setText("Проверить защиту HTC-виджетов");
-        htcAudit.setAllCaps(false);
-        htcAudit.setOnClickListener(v -> auditHtcWidgets());
-        root.addView(htcAudit);
-
         Button disableScreenOffKiller = new Button(this);
-        disableScreenOffKiller.setText("Отключить PriScreenOffKiller для защиты виджетов");
+        disableScreenOffKiller.setText("Отключить PriScreenOffKiller");
         disableScreenOffKiller.setAllCaps(false);
         disableScreenOffKiller.setOnClickListener(v -> confirmDisableScreenOffKiller());
         root.addView(disableScreenOffKiller);
-
-        TextView killerNote = new TextView(this);
-        killerNote.setText("На этом устройстве Android зафиксировал принудительное завершение HTC Weather Clock процессом PriScreenOffKiller. Отключение пакета для пользователя 0 блокирует его обычный запуск после перезагрузки, но не гарантирует защиту от других системных механизмов. После перезагрузки проверьте состояние кнопкой выше.");
-        killerNote.setTextSize(13);
-        killerNote.setPadding(0, dp(4), 0, dp(8));
-        root.addView(killerNote);
 
         Button strengthen = new Button(this);
         strengthen.setText("Применить расширенную защиту фона");
@@ -154,50 +144,40 @@ public final class WidgetProtectionActivity extends Activity {
     private void discover() {
         packages.clear();
         labels.clear();
-        LinkedHashMap<String, String> found = new LinkedHashMap<>();
-
+        ArrayList<ApplicationInfo> installed = new ArrayList<>();
         try {
-            AppWidgetManager manager = AppWidgetManager.getInstance(this);
-            for (AppWidgetProviderInfo info : manager.getInstalledProviders()) {
-                if (info == null || info.provider == null) continue;
-                String pkg = info.provider.getPackageName();
-                String label;
-                try {
-                    CharSequence value = info.loadLabel(getPackageManager());
-                    label = value == null ? pkg : value.toString();
-                } catch (Exception e) {
-                    label = pkg;
-                }
-                found.put(pkg, label + " — поставщик виджета");
-            }
+            installed.addAll(getPackageManager().getInstalledApplications(PackageManager.GET_META_DATA));
+            Collections.sort(installed, (a, b) -> {
+                String la = String.valueOf(getPackageManager().getApplicationLabel(a));
+                String lb = String.valueOf(getPackageManager().getApplicationLabel(b));
+                return la.compareToIgnoreCase(lb);
+            });
         } catch (Exception e) {
-            report.setText("Не удалось получить список поставщиков виджетов: " + e.getMessage());
+            report.setText("Не удалось получить список приложений: " + e.getMessage());
+            return;
         }
 
-        try {
-            Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
-            ActivityInfo activity = getPackageManager().resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)
-                .activityInfo;
-            if (activity != null) {
-                String pkg = activity.packageName;
-                String old = found.get(pkg);
-                found.put(pkg, (old == null ? appLabel(pkg) : old) + " — домашний лаунчер");
+        for (ApplicationInfo info : installed) {
+            if (info == null || info.packageName == null) continue;
+            String pkg = info.packageName;
+            String label;
+            try {
+                CharSequence value = getPackageManager().getApplicationLabel(info);
+                label = value == null ? pkg : value.toString();
+            } catch (Exception e) {
+                label = pkg;
             }
-        } catch (Exception e) {
-            report.append("\nНе удалось определить лаунчер: " + e.getMessage());
-        }
-
-        for (Map.Entry<String, String> entry : found.entrySet()) {
-            packages.add(entry.getKey());
-            labels.add(entry.getValue() + "\n" + entry.getKey());
+            packages.add(pkg);
+            labels.add(label + "\\n" + pkg);
         }
 
         if (packages.isEmpty()) {
-            report.setText("Поставщики виджетов не обнаружены. Проверь разрешения/видимость пакетов Android.");
+            report.setText("Список установленных приложений пуст или ограничен системой Android.");
         } else {
-            StringBuilder b = new StringBuilder("Найдено пакетов: ").append(packages.size()).append("\n\n");
-            for (String label : labels) b.append("• ").append(label).append("\n\n");
-            b.append("Это все обнаруженные установленные поставщики виджетов, а не только виджеты, уже размещённые на рабочем столе.");
+            StringBuilder b = new StringBuilder("Найдено установленных приложений: ")
+                .append(packages.size()).append("\\n\\n");
+            for (String label : labels) b.append("• ").append(label).append("\\n\\n");
+            b.append("Список включает доступные приложению пользовательские и системные пакеты. Видимость отдельных пакетов может ограничиваться Android.");
             report.setText(b.toString());
         }
     }
@@ -282,32 +262,25 @@ public final class WidgetProtectionActivity extends Activity {
             .show();
     }
 
-    private void auditHtcWidgets() {
-        run(new String[] {
-            "echo '=== ПРОВЕРКА ЗАЩИТЫ HTC-ВИДЖЕТОВ ==='",
-            "date",
-            "echo '=== Состояние PriScreenOffKiller (disabled packages) ==='; pm list packages -d | grep -F 'com.pri.screenoff.killer' || echo PACKAGE_NOT_IN_DISABLED_LIST",
-            "echo '=== Служба PriScreenOffKiller ==='; dumpsys activity services com.pri.screenoff.killer",
-            "echo '=== HTC Weather Clock: последние завершения ==='; dumpsys activity exit-info com.htc.widget.weatherclock",
-            "echo '=== HTC Calendar Widget: последние завершения ==='; dumpsys activity exit-info com.htc.calendarwidget",
-            "echo '=== Конец проверки. Сравнивай timestamp записей с моментом отключения пакета ==='"
-        });
-    }
-
     private void confirmDisableScreenOffKiller() {
         new AlertDialog.Builder(this)
             .setTitle("Отключить PriScreenOffKiller?")
-            .setMessage("На этом устройстве Android записал завершения HTC Weather Clock, инициированные com.pri.screenoff.killer. Будет отключён пакет для пользователя 0, затем проверены его состояние, служба и история завершений обоих HTC-виджетов. Это обратимо, но может повлиять на очистку памяти производителя. Отключение не гарантирует защиту от других системных компонентов.")
+            .setMessage("Диагностика устройства ранее зафиксировала завершение фонового приложения компонентом com.pri.screenoff.killer. Будет отключён этот пакет для пользователя 0, затем проверены его состояние и служба. Отключение обратимо, но может повлиять на очистку памяти производителя и не гарантирует защиту от других системных компонентов.")
             .setNegativeButton("Отмена", null)
-            .setPositiveButton("Отключить и проверить", (dialog, which) -> run(new String[] {
-                "echo '=== Отключение PriScreenOffKiller ==='",
-                "pm disable-user --user 0 com.pri.screenoff.killer",
-                "echo '=== Проверка disabled-user ==='; pm list packages -d | grep -F 'com.pri.screenoff.killer' || echo PACKAGE_NOT_IN_DISABLED_LIST",
-                "echo '=== Проверка службы ==='; dumpsys activity services com.pri.screenoff.killer",
-                "echo '=== HTC Weather Clock exit-info ==='; dumpsys activity exit-info com.htc.widget.weatherclock",
-                "echo '=== HTC Calendar Widget exit-info ==='; dumpsys activity exit-info com.htc.calendarwidget",
-                "echo '=== После перезагрузки снова нажмите «Проверить защиту HTC-виджетов» ==='"
-            }))
+            .setPositiveButton("Отключить и проверить", (dialog, which) -> {
+                ArrayList<String> commands = new ArrayList<>();
+                commands.add("echo '=== Отключение PriScreenOffKiller ==='");
+                commands.add("pm disable-user --user 0 com.pri.screenoff.killer");
+                commands.add("echo '=== Проверка состояния пакета ==='; pm list packages -d | grep -F 'com.pri.screenoff.killer' || echo PACKAGE_NOT_IN_DISABLED_LIST");
+                commands.add("echo '=== Проверка службы ==='; dumpsys activity services com.pri.screenoff.killer");
+                commands.add("echo '=== История завершений выбранных приложений ==='");
+                for (String pkg : packages) {
+                    if (!pkg.matches("[A-Za-z0-9_]+(\\\\.[A-Za-z0-9_]+)+")) continue;
+                    commands.add("echo '--- " + pkg + " ---'; dumpsys activity exit-info " + pkg);
+                }
+                commands.add("echo '=== После перезагрузки повторите проверку причин завершения приложений ==='");
+                run(commands.toArray(new String[0]));
+            })
             .show();
     }
 
