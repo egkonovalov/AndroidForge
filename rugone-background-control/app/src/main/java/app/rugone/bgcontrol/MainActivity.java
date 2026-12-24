@@ -3,6 +3,8 @@ package app.rugone.bgcontrol;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.net.Uri;
@@ -14,6 +16,7 @@ import android.widget.LinearLayout;
 import android.text.InputType;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -204,6 +207,7 @@ public final class MainActivity extends Activity {
         output.setPadding(dp(10), dp(10), dp(10), dp(10));
         root.addView(output, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        addButton("Скопировать результат диагностики", this::copyOutput);
 
         heading("Ограничения");
         TextView note = new TextView(this);
@@ -275,6 +279,22 @@ public final class MainActivity extends Activity {
             .show();
     }
 
+
+    private void copyOutput() {
+        String value = output == null ? "" : output.getText().toString();
+        if (value.trim().isEmpty()) {
+            Toast.makeText(this, "Нет результата для копирования.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ClipboardManager clipboard =
+            (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (clipboard != null) {
+            clipboard.setPrimaryClip(ClipData.newPlainText("RugOne Background Control", value));
+            Toast.makeText(this, "Результат скопирован в буфер обмена.", Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this, "Не удалось открыть буфер обмена.", Toast.LENGTH_SHORT).show();
+        }
+    }
 
     private void promptDozeWhitelist(boolean add) {
         EditText packageInput = new EditText(this);
