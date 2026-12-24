@@ -83,6 +83,24 @@ public final class WidgetProtectionActivity extends Activity {
         }));
         root.addView(diagnostics);
 
+        Button strengthen = new Button(this);
+        strengthen.setText("Применить расширенную защиту фона");
+        strengthen.setAllCaps(false);
+        strengthen.setOnClickListener(v -> applyBackgroundPolicy());
+        root.addView(strengthen);
+
+        Button checkBackground = new Button(this);
+        checkBackground.setText("Проверить ограничения фоновой работы");
+        checkBackground.setAllCaps(false);
+        checkBackground.setOnClickListener(v -> checkBackgroundPolicy());
+        root.addView(checkBackground);
+
+        TextView policyNote = new TextView(this);
+        policyNote.setText("Расширенная защита разрешает RUN_IN_BACKGROUND и RUN_ANY_IN_BACKGROUND и переводит выбранные приложения в bucket active. Это помогает против стандартных ограничений Android, но не отменяет принудительное завершение процессов службами производителя. Настройки app-ops можно вернуть к default; производитель может менять bucket повторно.");
+        policyNote.setTextSize(13);
+        policyNote.setPadding(0, dp(4), 0, dp(8));
+        root.addView(policyNote);
+
         report = new TextView(this);
         report.setTextSize(13);
         report.setTextIsSelectable(true);
@@ -192,6 +210,48 @@ public final class WidgetProtectionActivity extends Activity {
                 run(commands.toArray(new String[0]));
             })
             .show();
+    }
+
+    private void applyBackgroundPolicy() {
+        if (packages.isEmpty()) discover();
+        if (packages.isEmpty()) {
+            report.setText("Нет обнаруженных поставщиков виджетов или лаунчера.");
+            return;
+        }
+        ArrayList<String> commands = new ArrayList<>();
+        commands.add("echo '=== Применение расширенной защиты фоновой работы ==='");
+        for (String pkg : packages) {
+            if (!pkg.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) continue;
+            commands.add("echo '--- " + pkg + " ---'");
+            commands.add("cmd deviceidle whitelist +" + pkg);
+            commands.add("cmd appops set " + pkg + " RUN_IN_BACKGROUND allow");
+            commands.add("cmd appops set " + pkg + " RUN_ANY_IN_BACKGROUND allow");
+            commands.add("am set-standby-bucket " + pkg + " active");
+            commands.add("cmd appops get " + pkg + " RUN_IN_BACKGROUND");
+            commands.add("cmd appops get " + pkg + " RUN_ANY_IN_BACKGROUND");
+            commands.add("am get-standby-bucket " + pkg);
+        }
+        commands.add("echo '=== Итоговый Doze whitelist ==='");
+        commands.add("cmd deviceidle whitelist");
+        run(commands.toArray(new String[0]));
+    }
+
+    private void checkBackgroundPolicy() {
+        if (packages.isEmpty()) discover();
+        if (packages.isEmpty()) {
+            report.setText("Нет обнаруженных поставщиков виджетов или лаунчера.");
+            return;
+        }
+        ArrayList<String> commands = new ArrayList<>();
+        for (String pkg : packages) {
+            if (!pkg.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) continue;
+            commands.add("echo '--- " + pkg + " ---'");
+            commands.add("cmd appops get " + pkg + " RUN_IN_BACKGROUND");
+            commands.add("cmd appops get " + pkg + " RUN_ANY_IN_BACKGROUND");
+            commands.add("am get-standby-bucket " + pkg);
+            commands.add("cmd deviceidle whitelist | grep -F '" + pkg + "'");
+        }
+        run(commands.toArray(new String[0]));
     }
 
     private void run(String[] commands) {
