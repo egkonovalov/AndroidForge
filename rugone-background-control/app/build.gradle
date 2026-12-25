@@ -1,8 +1,8 @@
-plugins { id 'com.android.application' }
-
 import javax.imageio.ImageIO
 import java.awt.image.BufferedImage
 import java.util.ArrayDeque
+
+plugins { id 'com.android.application' }
 
 android {
     namespace 'app.rugone.bgcontrol'
