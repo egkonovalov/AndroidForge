@@ -1,5 +1,9 @@
 plugins { id 'com.android.application' }
 
+import javax.imageio.ImageIO
+import java.awt.image.BufferedImage
+import java.util.ArrayDeque
+
 android {
     namespace 'app.rugone.bgcontrol'
     compileSdk 35
@@ -21,9 +25,78 @@ android {
         debug { applicationIdSuffix '.debug'; versionNameSuffix '-debug' }
         release { minifyEnabled false }
     }
+
+    sourceSets {
+        main.res.srcDir(layout.buildDirectory.dir('generated/launcherRes'))
+    }
 }
 
 dependencies {
     implementation 'dev.rikka.shizuku:api:13.1.5'
     implementation 'dev.rikka.shizuku:provider:13.1.5'
+}
+
+tasks.register('makeLauncherBackgroundTransparent') {
+    def sourceImage = file('src/main/res/drawable-nodpi/rugone_launcher.jpg')
+    def outputImage = layout.buildDirectory.file('generated/launcherRes/drawable-nodpi/rugone_launcher_transparent.png')
+    inputs.file(sourceImage)
+    outputs.file(outputImage)
+
+    doLast {
+        def input = ImageIO.read(sourceImage)
+        int w = input.width
+        int h = input.height
+        boolean[] exterior = new boolean[w * h]
+        ArrayDeque<Integer> queue = new ArrayDeque<>()
+
+        def addIfBackground = { int x, int y ->
+            if (x < 0 || y < 0 || x >= w || y >= h) return
+            int index = y * w + x
+            if (exterior[index]) return
+            int rgb = input.getRGB(x, y)
+            int r = (rgb >>> 16) & 255
+            int g = (rgb >>> 8) & 255
+            int b = rgb & 255
+            if (Math.max(r, Math.max(g, b)) <= 32) {
+                exterior[index] = true
+                queue.add(index)
+            }
+        }
+
+        for (int x = 0; x < w; x++) {
+            addIfBackground(x, 0)
+            addIfBackground(x, h - 1)
+        }
+        for (int y = 0; y < h; y++) {
+            addIfBackground(0, y)
+            addIfBackground(w - 1, y)
+        }
+
+        while (!queue.isEmpty()) {
+            int index = queue.remove()
+            int x = index % w
+            int y = (int)(index / w)
+            addIfBackground(x - 1, y)
+            addIfBackground(x + 1, y)
+            addIfBackground(x, y - 1)
+            addIfBackground(x, y + 1)
+        }
+
+        def result = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB)
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int rgb = input.getRGB(x, y)
+                int alpha = exterior[y * w + x] ? 0 : 255
+                result.setRGB(x, y, (alpha << 24) | (rgb & 0x00ffffff))
+            }
+        }
+
+        def out = outputImage.get().asFile
+        out.parentFile.mkdirs()
+        ImageIO.write(result, 'png', out)
+    }
+}
+
+tasks.named('preBuild').configure {
+    dependsOn(tasks.named('makeLauncherBackgroundTransparent'))
 }
