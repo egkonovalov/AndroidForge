@@ -86,7 +86,27 @@ tasks.register('makeLauncherBackgroundTransparent') {
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
                 int rgb = input.getRGB(x, y)
+                int red = (rgb >>> 16) & 255
+                int green = (rgb >>> 8) & 255
+                int blue = rgb & 255
                 int alpha = exterior[y * w + x] ? 0 : 255
+
+                // Remove the enclosed dark disc behind the R mark and RugOne wordmark.
+                // Keep saturated orange details and bright metallic lettering.
+                double dx = x - (w / 2.0)
+                double dy = y - (h / 2.0)
+                double radius = Math.min(w, h) * 0.29
+                if (dx * dx + dy * dy < radius * radius) {
+                    int luminance = (int)(0.2126 * red + 0.7152 * green + 0.0722 * blue)
+                    int saturation = Math.max(red, Math.max(green, blue)) - Math.min(red, Math.min(green, blue))
+                    if (saturation < 35 && luminance < 160) {
+                        if (luminance <= 70) {
+                            alpha = 0
+                        } else if (luminance < 160) {
+                            alpha = Math.min(alpha, (int)(255 * (luminance - 70) / 90.0))
+                        }
+                    }
+                }
                 result.setRGB(x, y, (alpha << 24) | (rgb & 0x00ffffff))
             }
         }
