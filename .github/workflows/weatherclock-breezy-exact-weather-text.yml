@@ -34,6 +34,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
 
           breezy = Path("decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/BreezyWeather.smali")
           s = breezy.read_text()
@@ -81,35 +82,8 @@ jobs:
 
           weather_base = Path("decoded/smali/com/htc/widget/weatherclock/util/WeatherBase.smali")
           w = weather_base.read_text()
-          old = '''    .line 152
-
-              iget-object v0, p0, Lcom/htc/widget/weatherclock/util/WeatherBase;->mContext:Landroid/content/Context;
-
-              invoke-static {v0, v1}, Lcom/htc/lib1/weather/resource/WeatherText;->getConditionText(Landroid/content/Context;I)Ljava/lang/String;
-
-              move-result-object v0
-
-              .line 153
-
-              invoke-virtual {p0}, Lcom/htc/widget/weatherclock/util/WeatherBase;->hasCityUpperCase()Z
-
-              move-result v3
-
-              if-eqz v3, :cond_0
-
-              invoke-virtual {p1}, Lcom/htc/widget/weatherclock/util/WidgetData;->isUpperCase()Z
-
-              move-result v3
-
-              invoke-static {v3, v0}, Lcom/htc/widget/weatherclock/util/ResUtils;->toUpperCase(ZLjava/lang/String;)Ljava/lang/String;
-
-              move-result-object v0
-
-              .line 155
-
-              :cond_0
-          '''
-          if w.count(old) != 1:
+          pattern = r'    \\.line 152\\n.*?^    :cond_0\\n'
+          if len(re.findall(pattern, w, flags=re.M | re.S)) != 1:
               raise SystemExit("Expected WeatherBase condition text block not found exactly once")
           new = '''    .line 152
 
@@ -137,7 +111,9 @@ jobs:
 
           :breezy_text_ready
           '''
-          w = w.replace(old, new, 1)
+          w, count = re.subn(pattern, new, w, count=1, flags=re.M | re.S)
+          if count != 1:
+              raise SystemExit('WeatherBase replacement count was not one')
           weather_base.write_text(w)
           print("Patched Breezy current.weatherText -> curConditionText and WeatherBase display.")
           PY
