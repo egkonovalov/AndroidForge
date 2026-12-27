@@ -194,6 +194,9 @@ jobs:
               move-result-object v0"""
           new = old + """
 
+              # Preserve v9: it still holds the day/night flag used later in update().
+              move v16, v9
+
               const-string v9, "curConditionText"
 
               const-string v7, ""
@@ -210,7 +213,8 @@ jobs:
 
               move-object v0, v7
 
-          :breezy_notification_keep_htc_text"""
+          :breezy_notification_keep_htc_text
+              move v9, v16"""
           if n.count(old) != 1:
               raise SystemExit("Could not locate unique WeatherNotification HTC condition lookup")
           n = n.replace(old, new, 1)
