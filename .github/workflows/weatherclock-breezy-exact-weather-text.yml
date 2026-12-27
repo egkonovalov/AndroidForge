@@ -81,8 +81,8 @@ jobs:
 
           weather_base = Path("decoded/smali/com/htc/widget/weatherclock/util/WeatherBase.smali")
           w = weather_base.read_text()
-          start = w.find("    .line 152\\n")
-          end_marker = "    :cond_0\\n"
+          start = w.find("    .line 152" + chr(10))
+          end_marker = "    :cond_0" + chr(10)
           end = w.find(end_marker, start)
           if start < 0 or end < 0:
               raise SystemExit("Expected WeatherBase condition text block not found")
