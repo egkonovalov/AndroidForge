@@ -194,9 +194,7 @@ jobs:
               move-result-object v0"""
           new = old + """
 
-              # Preserve v9: it still holds the day/night flag used later in update().
-              move/16 v16, v9
-
+              # Use v16 as a temporary boolean; v9 carries the day/night flag used later.
               const-string v9, "curConditionText"
 
               const-string v7, ""
@@ -207,14 +205,13 @@ jobs:
 
               invoke-virtual {v7}, Ljava/lang/String;->isEmpty()Z
 
-              move-result v9
+              move-result v16
 
-              if-nez v9, :breezy_notification_keep_htc_text
+              if-nez v16, :breezy_notification_keep_htc_text
 
               move-object v0, v7
 
-          :breezy_notification_keep_htc_text
-              move/16 v9, v16"""
+          :breezy_notification_keep_htc_text"""
           if n.count(old) != 1:
               raise SystemExit("Could not locate unique WeatherNotification HTC condition lookup")
           n = n.replace(old, new, 1)
