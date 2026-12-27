@@ -157,7 +157,7 @@ jobs:
           fp = forecast_panel.read_text()
           import re
           pattern = re.compile(
-              r"(?m)^\\s*invoke-static \\{v0, v7\\}, Lcom/htc/widget/weatherclock/openmeteo/ForecastPanel;->condition\\(Landroid/app/Activity;I\\)Ljava/lang/String;\\s*\\n\\s*move-result-object v11\\s*$"
+              r"(?m)^\s*invoke-static \{v0, v7\}, Lcom/htc/widget/weatherclock/openmeteo/ForecastPanel;->condition\(Landroid/app/Activity;I\)Ljava/lang/String;\s*\n\s*move-result-object v11\s*$"
           )
           new = """    const-string v11, "curConditionText"
 
