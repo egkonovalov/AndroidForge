@@ -2,6 +2,9 @@ name: Inspect HTC WeatherClock condition mapping
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-weatherclock-condition-mapping.yml"
 
 permissions:
   contents: read
