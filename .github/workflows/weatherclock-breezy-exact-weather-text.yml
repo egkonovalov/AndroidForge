@@ -151,6 +151,38 @@ jobs:
           w = w.replace(original, addition, 1)
           weather_base.write_text(w)
 
+          # The post-animation forecast popup had its own HTC condition lookup.
+          # Read the exact Breezy text from the same mainRow JSON already loaded by show().
+          forecast_panel = Path("decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/ForecastPanel.smali")
+          fp = forecast_panel.read_text()
+          old = """    invoke-static {v0, v7}, Lcom/htc/widget/weatherclock/openmeteo/ForecastPanel;->condition(Landroid/app/Activity;I)Ljava/lang/String;
+              move-result-object v11
+          """
+          new = """    const-string v11, "curConditionText"
+
+              const-string v12, ""
+
+              invoke-virtual {v1, v11, v12}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+              move-result-object v11
+
+              invoke-virtual {v11}, Ljava/lang/String;->isEmpty()Z
+
+              move-result v12
+
+              if-eqz v12, :breezy_forecast_panel_condition_ready
+
+              invoke-static {v0, v7}, Lcom/htc/widget/weatherclock/openmeteo/ForecastPanel;->condition(Landroid/app/Activity;I)Ljava/lang/String;
+
+              move-result-object v11
+
+          :breezy_forecast_panel_condition_ready
+          """
+          if fp.count(old) != 1:
+              raise SystemExit("Could not find unique ForecastPanel current-condition HTC lookup")
+          fp = fp.replace(old, new, 1)
+          forecast_panel.write_text(fp)
+
           print("Captured original current.weatherText in v92 and applied it only to condition_text; no shared WeatherBar hook.")
           PY
 
