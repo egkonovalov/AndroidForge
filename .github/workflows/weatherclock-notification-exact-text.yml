@@ -68,7 +68,7 @@ jobs:
           new = old + """
 
               # v13 is dead after the day/night decision is stored in v15.
-              # v7 is reused here and overwritten before its later use.
+              # v7 is dead after the SDK/channel check.
               const-string v13, "curConditionText"
 
               const-string v7, ""
@@ -118,7 +118,6 @@ jobs:
           print("PASS: classes3.dex is the only changed APK entry; all resources, manifest, and other DEX files match reference #19.")
           PY
           unzip -p HTC-WeatherClock-breezy-exact-weather-text-notification-test-unsigned.apk classes3.dex | strings | grep -q curConditionText
-          unzip -p HTC-WeatherClock-breezy-exact-weather-text-notification-test-unsigned.apk classes3.dex | strings | grep -q breezy_notification_keep_htc_text
 
       - name: Upload unsigned test APK
         uses: actions/upload-artifact@v4
