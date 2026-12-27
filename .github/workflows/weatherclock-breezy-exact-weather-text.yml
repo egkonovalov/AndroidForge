@@ -28,7 +28,7 @@ jobs:
           echo "$EXPECTED_SHA256  reference.apk" | sha256sum --check -
 
       - name: Decode reference APK
-        run: apktool d -f reference.apk -o decoded
+        run: apktool d -r -f reference.apk -o decoded
 
       - name: Patch exact Breezy text flow
         run: |
