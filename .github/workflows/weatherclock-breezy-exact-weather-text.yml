@@ -2,6 +2,9 @@ name: Build HTC WeatherClock with exact Breezy condition text
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/weatherclock-breezy-exact-weather-text.yml"
 
 permissions:
   contents: read
