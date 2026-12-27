@@ -38,7 +38,9 @@ jobs:
           cp decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali diagnostic/
           cp decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/BreezyWeather.smali diagnostic/
           cp decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/WeatherBar.smali diagnostic/
+          cp decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherNotification.smali diagnostic/
           grep -n -B 35 -A 35 'WeatherBar;->apply' diagnostic/WeatherClock4x2ViewSingle.smali > diagnostic/call-context.txt || true
+          grep -n -B 25 -A 65 'getConditionText' diagnostic/WeatherNotification.smali > diagnostic/notification-context.txt || true
           grep -R -n 'condition_text' decoded/res/layout* decoded/res/layout-* 2>/dev/null > diagnostic/condition-layouts.txt || true
       - name: Upload exact smali diagnostic
         if: always()
@@ -195,19 +197,19 @@ jobs:
           new = old + """
 
               # Reuse v16 for the JSON key and then the empty-check result; never touch v9.
-              const-string v16, "curConditionText"
+              const-string v15, "curConditionText"
 
               const-string v7, ""
 
-              invoke-virtual {v5, v16, v7}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+              invoke-virtual {v5, v15, v7}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
               move-result-object v7
 
               invoke-virtual {v7}, Ljava/lang/String;->isEmpty()Z
 
-              move-result v16
+              move-result v15
 
-              if-nez v16, :breezy_notification_keep_htc_text
+              if-nez v15, :breezy_notification_keep_htc_text
 
               move-object v0, v7
 
