@@ -1,0 +1,61 @@
+name: Inspect WeatherClock notification weather text
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - weatherclock-exact-text-safe
+    paths:
+      - ".github/workflows/weatherclock-notification-text-inspect.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Install APK decompiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool
+
+      - name: Download and verify immutable reference APK
+        env:
+          APK_URL: https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-midnight-alarm-v1/HTC-WeatherClock-midnight-alarm-v1-ru-unsigned.apk
+          EXPECTED_SHA256: f5f252fef03647c60745735c769dc89433b64e9fac123f6369a804529bd9ef3a
+        run: |
+          curl --fail --location --retry 3 "$APK_URL" -o reference.apk
+          echo "$EXPECTED_SHA256  reference.apk" | sha256sum --check -
+
+      - name: Decode APK and collect notification text flow
+        run: |
+          apktool d -f reference.apk -o decoded
+          mkdir -p inspect/classes
+          find decoded -type f -name '*.smali' \
+            \( -name 'NotificationCard.smali' -o -name 'WeatherNotification.smali' \
+               -o -name 'BreezyWeather.smali' -o -name 'WeatherBase.smali' \
+               -o -name 'WeatherBar.smali' -o -name 'ForecastPanel.smali' \
+               -o -name 'WeatherText.smali' -o -name 'WeatherLocale.smali' \) \
+            -print -exec cp --parents {} inspect/classes/ \; || true
+          grep -RniE 'weatherText|curConditionText|condition_text|conditionText|weatherCode|WeatherText|WeatherLocale|getConditionText|setTextViewText|setContentText|setBigContentTitle|NotificationCompat|Notification\$Builder|setTicker|setSubText|setContentTitle|setContentText' decoded --include='*.smali' \
+            > inspect/notification-text-flow-index.txt || true
+          {
+            echo "Reference APK SHA-256:"
+            sha256sum reference.apk
+            echo
+            echo "Captured classes:"
+            find inspect/classes -type f -name '*.smali' -print
+            echo
+            echo "DEX directories:"
+            find decoded -maxdepth 1 -type d -name 'smali*' -print
+          } > inspect/summary.txt
+
+      - name: Upload notification inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: weatherclock-notification-text-inspection
+          path: inspect/
+          if-no-files-found: error
+          retention-days: 14
