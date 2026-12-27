@@ -1,0 +1,36 @@
+name: Inspect HTC WeatherClock condition mapping
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install apktool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool
+
+      - name: Download and verify reference
+        run: |
+          curl --fail --location --retry 3 "https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-midnight-alarm-v1/HTC-WeatherClock-midnight-alarm-v1-ru-unsigned.apk" -o reference.apk
+          echo "f5f252fef03647c60745735c769dc89433b64e9fac123f6369a804529bd9ef3a  reference.apk" | sha256sum --check -
+
+      - name: Decode and collect condition mapping
+        run: |
+          apktool d -f reference.apk -o decoded
+          mkdir -p inspect
+          grep -R -n -E -C 5 'htc_weather_conditions|getConditionText|curConditionId|weatherText|weather_condition' decoded/smali* > inspect/condition-references.txt || true
+          find decoded/smali* -type f \( -name '*WeatherText*' -o -name '*WeatherBase*' -o -name '*BreezyWeather*' -o -name '*OpenMeteoBridge*' -o -name '*WeatherData*' -o -name '*WeatherConsts*' \) -exec cp --parents {} inspect/ \;
+          tar -czf weatherclock-condition-mapping.tar.gz -C inspect .
+      - name: Upload condition mapping
+        uses: actions/upload-artifact@v4
+        with:
+          name: weatherclock-condition-mapping
+          path: inspect/weatherclock-condition-mapping.tar.gz
+          if-no-files-found: error
+          retention-days: 7
