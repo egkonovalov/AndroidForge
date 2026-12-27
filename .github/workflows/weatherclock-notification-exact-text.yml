@@ -194,12 +194,12 @@ jobs:
               move-result-object v0"""
           new = old + """
 
-              # Use v16 as a temporary boolean; v9 carries the day/night flag used later.
-              const-string v9, "curConditionText"
+              # Reuse v16 for the JSON key and then the empty-check result; never touch v9.
+              const-string v16, "curConditionText"
 
               const-string v7, ""
 
-              invoke-virtual {v5, v9, v7}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+              invoke-virtual {v5, v16, v7}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
               move-result-object v7
 
