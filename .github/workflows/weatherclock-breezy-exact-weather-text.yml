@@ -1,6 +1,7 @@
 name: Build HTC WeatherClock with safe Breezy condition text override
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - weatherclock-exact-text-safe
