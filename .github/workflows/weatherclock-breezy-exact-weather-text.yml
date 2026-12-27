@@ -34,7 +34,6 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
 
           breezy = Path("decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/BreezyWeather.smali")
           s = breezy.read_text()
@@ -82,9 +81,12 @@ jobs:
 
           weather_base = Path("decoded/smali/com/htc/widget/weatherclock/util/WeatherBase.smali")
           w = weather_base.read_text()
-          pattern = r'    \\.line 152\\n.*?^    :cond_0\\n'
-          if len(re.findall(pattern, w, flags=re.M | re.S)) != 1:
-              raise SystemExit("Expected WeatherBase condition text block not found exactly once")
+          start = w.find("    .line 152\\n")
+          end_marker = "    :cond_0\\n"
+          end = w.find(end_marker, start)
+          if start < 0 or end < 0:
+              raise SystemExit("Expected WeatherBase condition text block not found")
+          end += len(end_marker)
           new = '''    .line 152
 
               iget-object v3, p0, Lcom/htc/widget/weatherclock/util/WeatherBase;->mContext:Landroid/content/Context;
@@ -111,9 +113,7 @@ jobs:
 
           :breezy_text_ready
           '''
-          w, count = re.subn(pattern, new, w, count=1, flags=re.M | re.S)
-          if count != 1:
-              raise SystemExit('WeatherBase replacement count was not one')
+          w = w[:start] + new + w[end:]
           weather_base.write_text(w)
           print("Patched Breezy current.weatherText -> curConditionText and WeatherBase display.")
           PY
