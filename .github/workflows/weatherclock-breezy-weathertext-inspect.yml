@@ -41,6 +41,8 @@ jobs:
             -print -exec cp --parents {} inspect/classes/ \; || true
           grep -RniE 'weatherText|weatherCode|WeatherLocale|WeatherText|BreezyWeather;->(state|toRow|weather)|getConditionText|setText|content://org\.breezyweather\.provider\.weather|setDescription|description' decoded --include='*.smali' \
             > inspect/text-flow-index.txt || true
+          grep -RIlE 'curConditionId|curConditionText|getConditionId|CityInfo|WidgetData|weatherText' decoded --include='*.smali' \\
+            | while IFS= read -r f; do cp --parents "$f" inspect/classes/; done || true
           {
             echo "APK SHA-256:"
             sha256sum reference.apk
