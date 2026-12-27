@@ -112,16 +112,23 @@ jobs:
           s = s.replace(anchor, helper + anchor, 1)
           breezy.write_text(s)
 
-          weather_bar = Path("decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/WeatherBar.smali")
-          w = weather_bar.read_text()
-          call = '''    invoke-static {p0, p1}, Lcom/htc/widget/weatherclock/openmeteo/BreezyWeather;->feelsLikeLabel(Landroid/content/Context;Landroid/widget/RemoteViews;)V
+          # Apply only to the confirmed 4x2 single-widget RemoteViews.
+          # WeatherBar.apply is shared by several widget layouts and must remain untouched.
+          view = Path("decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali")
+          v = view.read_text()
+          call = '''    invoke-static {v1, v0}, Lcom/htc/widget/weatherclock/openmeteo/WeatherBar;->apply(Landroid/content/Context;Landroid/widget/RemoteViews;)V
+
+              return-object v0
           '''
-          if w.count(call) != 1:
-              raise SystemExit("Could not locate unique WeatherBar post-render insertion point")
-          w = w.replace(call, call + '''
-              invoke-static {p0, p1}, Lcom/htc/widget/weatherclock/openmeteo/BreezyWeather;->applyConditionText(Landroid/content/Context;Landroid/widget/RemoteViews;)V
+          if v.count(call) != 1:
+              raise SystemExit("Could not locate unique 4x2 single-widget getAllViews return point")
+          v = v.replace(call, '''    invoke-static {v1, v0}, Lcom/htc/widget/weatherclock/openmeteo/WeatherBar;->apply(Landroid/content/Context;Landroid/widget/RemoteViews;)V
+
+              invoke-static {v1, v0}, Lcom/htc/widget/weatherclock/openmeteo/BreezyWeather;->applyConditionText(Landroid/content/Context;Landroid/widget/RemoteViews;)V
+
+              return-object v0
           ''', 1)
-          weather_bar.write_text(w)
+          view.write_text(v)
 
           print("Stored Breezy current.weatherText and added a guarded post-render RemoteViews override.")
           PY
