@@ -31,19 +31,21 @@ jobs:
         run: |
           apktool d -f reference.apk -o decoded
 
-      - name: Collect Breezy adapter and text mapping
+      - name: Collect Breezy adapter, display, and text mapping
         run: |
           mkdir -p inspect/classes
           find decoded -type f -name '*.smali' \
-            \( -name '*BreezyWeather*.smali' -o -name '*WeatherLocale*.smali' -o -name '*WeatherText*.smali' \) \
+            \( -name '*BreezyWeather*.smali' -o -name '*WeatherLocale*.smali' -o -name '*WeatherText*.smali' \
+               -o -name 'WeatherBase.smali' -o -name 'ForecastPanel.smali' -o -name 'WeatherBar.smali' \
+               -o -name 'WidgetForecast.smali' -o -name 'WeatherNotification.smali' -o -name 'RainWarning.smali' \) \
             -print -exec cp --parents {} inspect/classes/ \; || true
-          grep -RniE 'weatherText|weatherCode|WeatherLocale|WeatherText|content://org\.breezyweather\.provider\.weather|setDescription|description' decoded --include='*.smali' \
+          grep -RniE 'weatherText|weatherCode|WeatherLocale|WeatherText|BreezyWeather;->(state|toRow|weather)|getConditionText|setText|content://org\.breezyweather\.provider\.weather|setDescription|description' decoded --include='*.smali' \
             > inspect/text-flow-index.txt || true
           {
             echo "APK SHA-256:"
             sha256sum reference.apk
             echo
-            echo "Matching adapter/text classes:"
+            echo "Matching adapter/display classes:"
             find inspect/classes -type f -name '*.smali' -print
             echo
             echo "Decoded DEX directories:"
