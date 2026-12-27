@@ -37,21 +37,21 @@ jobs:
 
           breezy = Path("decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/BreezyWeather.smali")
           s = breezy.read_text()
-          needle = '''    const-string v8, "curConditionId"
-              invoke-virtual {v14, v8, v7}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
-          '''
-          # Match actual indentation exactly and fail closed if source differs.
-          needle = '''    const-string v8, "curConditionId"
-              invoke-virtual {v14, v8, v7}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
-          '''
+          needle = '    const-string v8, "curConditionId"\n\n    invoke-virtual {v14, v8, v7}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;\n'
           if s.count(needle) != 1:
               raise SystemExit("Expected curConditionId insertion point not found exactly once")
           addition = '''    const-string v90, "weatherText"
+
               const-string v91, ""
+
               invoke-virtual {v4, v90, v91}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
               move-result-object v91
+
               const-string v90, "curConditionText"
+
               invoke-virtual {v14, v90, v91}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+
           '''
           s = s.replace(needle, needle + addition, 1)
 
@@ -81,23 +81,39 @@ jobs:
 
           weather_base = Path("decoded/smali/com/htc/widget/weatherclock/util/WeatherBase.smali")
           w = weather_base.read_text()
-          old = '''    iget-object v0, p0, Lcom/htc/widget/weatherclock/util/WeatherBase;->mContext:Landroid/content/Context;
+          old = '''    .line 152
+
+              iget-object v0, p0, Lcom/htc/widget/weatherclock/util/WeatherBase;->mContext:Landroid/content/Context;
+
               invoke-static {v0, v1}, Lcom/htc/lib1/weather/resource/WeatherText;->getConditionText(Landroid/content/Context;I)Ljava/lang/String;
+
               move-result-object v0
+
+              .line 153
+
               invoke-virtual {p0}, Lcom/htc/widget/weatherclock/util/WeatherBase;->hasCityUpperCase()Z
+
               move-result v3
+
               if-eqz v3, :cond_0
 
               invoke-virtual {p1}, Lcom/htc/widget/weatherclock/util/WidgetData;->isUpperCase()Z
+
               move-result v3
+
               invoke-static {v3, v0}, Lcom/htc/widget/weatherclock/util/ResUtils;->toUpperCase(ZLjava/lang/String;)Ljava/lang/String;
+
               move-result-object v0
 
-          :cond_0
+              .line 155
+
+              :cond_0
           '''
           if w.count(old) != 1:
               raise SystemExit("Expected WeatherBase condition text block not found exactly once")
-          new = '''    iget-object v3, p0, Lcom/htc/widget/weatherclock/util/WeatherBase;->mContext:Landroid/content/Context;
+          new = '''    .line 152
+
+              iget-object v3, p0, Lcom/htc/widget/weatherclock/util/WeatherBase;->mContext:Landroid/content/Context;
               invoke-static {v3}, Lcom/htc/widget/weatherclock/openmeteo/BreezyWeather;->currentConditionText(Landroid/content/Context;)Ljava/lang/String;
               move-result-object v3
               invoke-static {v3}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
