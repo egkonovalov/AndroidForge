@@ -143,7 +143,7 @@ jobs:
           call = "    invoke-static {v1, v0}, Lcom/htc/widget/weatherclock/openmeteo/WeatherBar;->apply(Landroid/content/Context;Landroid/widget/RemoteViews;)V"
           if method.count(call) != 1:
               raise SystemExit("Expected exactly one WeatherBar.apply call inside getAllViews")
-          addition = call + "\\n\\n    invoke-static {v1, v0}, Lcom/htc/widget/weatherclock/openmeteo/BreezyWeather;->applyConditionText(Landroid/content/Context;Landroid/widget/RemoteViews;)V"
+          addition = call + "\n\n    invoke-static {v1, v0}, Lcom/htc/widget/weatherclock/openmeteo/BreezyWeather;->applyConditionText(Landroid/content/Context;Landroid/widget/RemoteViews;)V"
           method = method.replace(call, addition, 1)
           v = v[:method_start] + method + v[method_end:]
           view.write_text(v)
