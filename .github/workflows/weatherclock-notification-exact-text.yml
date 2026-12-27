@@ -189,34 +189,28 @@ jobs:
           # Keep the original HTC lookup only as a fallback for older/empty rows.
           notification = Path("decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/WeatherNotification.smali")
           n = notification.read_text()
-          old = """    :try_start_2
-              invoke-static {v1, v15}, Lcom/htc/lib1/weather/resource/WeatherText;->getConditionText(Landroid/content/Context;I)Ljava/lang/String;
+          old = """    invoke-static {v1, v15}, Lcom/htc/lib1/weather/resource/WeatherText;->getConditionText(Landroid/content/Context;I)Ljava/lang/String;
 
-              move-result-object v0
-          :try_end_2
-          """
-          new = """    :try_start_2
+              move-result-object v0"""
+          new = old + """
+
               const-string v9, "curConditionText"
 
               const-string v16, ""
 
               invoke-virtual {v5, v9, v16}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
-              move-result-object v0
+              move-result-object v16
 
-              invoke-virtual {v0}, Ljava/lang/String;->isEmpty()Z
+              invoke-virtual {v16}, Ljava/lang/String;->isEmpty()Z
 
               move-result v9
 
-              if-eqz v9, :breezy_notification_exact_text_ready
+              if-nez v9, :breezy_notification_keep_htc_text
 
-              invoke-static {v1, v15}, Lcom/htc/lib1/weather/resource/WeatherText;->getConditionText(Landroid/content/Context;I)Ljava/lang/String;
+              move-object/from16 v0, v16
 
-              move-result-object v0
-
-          :breezy_notification_exact_text_ready
-          :try_end_2
-          """
+          :breezy_notification_keep_htc_text"""
           if n.count(old) != 1:
               raise SystemExit("Could not locate unique WeatherNotification HTC condition lookup")
           n = n.replace(old, new, 1)
