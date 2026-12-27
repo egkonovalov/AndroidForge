@@ -1,0 +1,41 @@
+name: Diagnose HTC WeatherClock 4x2 RemoteViews
+
+on:
+  push:
+    branches:
+      - weatherclock-exact-text-safe
+    paths:
+      - ".github/workflows/weatherclock-diagnose-4x2.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool
+      - name: Download reference APK
+        run: |
+          curl -fL 'https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-midnight-alarm-v1/HTC-WeatherClock-midnight-alarm-v1-ru-unsigned.apk' -o reference.apk
+          echo 'f5f252fef03647c60745735c769dc89433b64e9fac123f6369a804529bd9ef3a  reference.apk' | sha256sum -c -
+      - name: Decode and collect exact smali
+        run: |
+          apktool d -r -f reference.apk -o decoded
+          mkdir -p diagnostic
+          cp decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali diagnostic/
+          cp decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/BreezyWeather.smali diagnostic/
+          cp decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/WeatherBar.smali diagnostic/
+          grep -R -n -B 25 -A 25 'WeatherBar;->apply' decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali > diagnostic/call-context.txt
+          grep -R -n 'condition_text' decoded/res/layout* decoded/res/layout-* 2>/dev/null > diagnostic/condition-layouts.txt || true
+      - name: Upload diagnostic source
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTC-WeatherClock-4x2-smali-diagnostic
+          path: diagnostic/
+          if-no-files-found: error
+          retention-days: 7
