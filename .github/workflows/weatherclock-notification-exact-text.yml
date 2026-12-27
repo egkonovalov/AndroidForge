@@ -196,19 +196,19 @@ jobs:
 
               const-string v9, "curConditionText"
 
-              const-string v16, ""
+              const-string v7, ""
 
-              invoke-virtual {v5, v9, v16}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+              invoke-virtual {v5, v9, v7}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
-              move-result-object v16
+              move-result-object v7
 
-              invoke-virtual {v16}, Ljava/lang/String;->isEmpty()Z
+              invoke-virtual {v7}, Ljava/lang/String;->isEmpty()Z
 
               move-result v9
 
               if-nez v9, :breezy_notification_keep_htc_text
 
-              move-object/from16 v0, v16
+              move-object v0, v7
 
           :breezy_notification_keep_htc_text"""
           if n.count(old) != 1:
