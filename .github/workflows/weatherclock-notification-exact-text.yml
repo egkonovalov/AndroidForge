@@ -197,19 +197,19 @@ jobs:
           new = old + """
 
               # Reuse v16 for the JSON key and then the empty-check result; never touch v9.
-              const-string v15, "curConditionText"
+              const-string v13, "curConditionText"
 
               const-string v7, ""
 
-              invoke-virtual {v5, v15, v7}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+              invoke-virtual {v5, v13, v7}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
               move-result-object v7
 
               invoke-virtual {v7}, Ljava/lang/String;->isEmpty()Z
 
-              move-result v15
+              move-result v13
 
-              if-nez v15, :breezy_notification_keep_htc_text
+              if-nez v13, :breezy_notification_keep_htc_text
 
               move-object v0, v7
 
