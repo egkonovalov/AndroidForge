@@ -34,6 +34,14 @@ jobs:
           tar -czf weatherclock-arrays-inspection.tar.gz -C decoded res/values 2>/dev/null || true
           find decoded/res -type f -name 'arrays.xml' -print
 
+      - name: Collect weather condition mapping code
+        run: |
+          mkdir -p mapping
+          grep -R -n -E 'htc_weather_conditions|getConditionText|curConditionId|weatherText|conditionCode|weather_code|WMO' decoded/smali* > mapping/weather-code-references.txt || true
+          find decoded/smali* -type f \( -name '*WeatherText*.smali' -o -name '*BreezyWeather*.smali' -o -name '*OpenMeteoBridge*.smali' -o -name '*WeatherBase*.smali' -o -name '*WeatherUtility*WeatherData*.smali' -o -name '*WeatherConsts*TABLE_DATA_COLUMNS*.smali' \) -print0 | tar --null -czf mapping/weather-smali-files.tar.gz --files-from=-
+          cp decoded/res/values-ru/arrays.xml mapping/arrays-ru.xml
+          tar -czf weatherclock-mapping-inspection.tar.gz -C mapping .
+
       - name: Upload arrays inspection
         uses: actions/upload-artifact@v4
         with:
@@ -41,5 +49,15 @@ jobs:
           path: |
             decoded/res/**/arrays.xml
             weatherclock-arrays-inspection.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload weather mapping inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: weatherclock-mapping-inspection
+          path: |
+            mapping/weather-code-references.txt
+            weatherclock-mapping-inspection.tar.gz
           if-no-files-found: error
           retention-days: 7
