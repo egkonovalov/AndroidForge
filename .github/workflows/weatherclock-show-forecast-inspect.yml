@@ -1,0 +1,52 @@
+name: Inspect WeatherClock show-forecast setting and popup path
+
+on:
+  push:
+    branches:
+      - weatherclock-exact-text-safe
+    paths:
+      - ".github/workflows/weatherclock-show-forecast-inspect.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Install APK inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool
+
+      - name: Download immutable reference APK
+        env:
+          APK_URL: https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-midnight-alarm-v1/HTC-WeatherClock-midnight-alarm-v1-ru-unsigned.apk
+          EXPECTED_SHA256: f5f252fef03647c60745735c769dc89433b64e9fac123f6369a804529bd9ef3a
+        run: |
+          curl --fail --location --retry 3 "$APK_URL" -o reference.apk
+          echo "$EXPECTED_SHA256  reference.apk" | sha256sum --check -
+
+      - name: Decode and trace setting label to click action
+        run: |
+          apktool d -f reference.apk -o decoded
+          mkdir -p inspect
+          grep -RniE 'показать прогноз|show forecast|forecast' decoded/res --include='*.xml' > inspect/forecast-resources.txt || true
+          grep -RniE 'показать прогноз|show forecast|forecast' decoded/smali* --include='*.smali' > inspect/forecast-smali-index.txt || true
+          grep -RniE 'forecast|weather.*click|click.*weather|setOnClickPendingIntent|setOnClick' decoded/smali* --include='*.smali' > inspect/click-index.txt || true
+          grep -RniE 'forecast|weather.*(dialog|popup|panel)|show.*weather' decoded/res/xml decoded/res/layout* --include='*.xml' > inspect/forecast-layouts.txt 2>/dev/null || true
+          find decoded/smali* -type f \( -iname '*setting*' -o -iname '*weather*' -o -iname '*forecast*' -o -iname '*panel*' -o -iname '*dialog*' \) > inspect/relevant-classes.txt
+          grep -RIlE 'forecast|показать прогноз' decoded/smali* --include='*.smali' | while IFS= read -r f; do cp --parents "$f" inspect/; done || true
+          cp -r decoded/res/xml inspect/res-xml 2>/dev/null || true
+          cp -r decoded/res/layout inspect/res-layout 2>/dev/null || true
+          cp -r decoded/res/layout-* inspect/ 2>/dev/null || true
+          tar -czf weatherclock-show-forecast-inspection.tar.gz inspect
+
+      - name: Upload inspection results
+        uses: actions/upload-artifact@v4
+        with:
+          name: weatherclock-show-forecast-inspection
+          path: weatherclock-show-forecast-inspection.tar.gz
+          if-no-files-found: error
+          retention-days: 14
