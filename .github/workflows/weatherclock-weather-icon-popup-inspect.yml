@@ -1,0 +1,45 @@
+name: Inspect WeatherClock weather-icon forecast popup classes
+
+on:
+  push:
+    branches:
+      - weatherclock-exact-text-safe
+    paths:
+      - ".github/workflows/weatherclock-weather-icon-popup-inspect.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Install APK inspection tools
+        run: sudo apt-get update && sudo apt-get install -y apktool
+
+      - name: Download immutable reference APK
+        env:
+          APK_URL: https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-midnight-alarm-v1/HTC-WeatherClock-midnight-alarm-v1-ru-unsigned.apk
+          EXPECTED_SHA256: f5f252fef03647c60745735c769dc89433b64e9fac123f6369a804529bd9ef3a
+        run: |
+          curl --fail --location --retry 3 "$APK_URL" -o reference.apk
+          echo "$EXPECTED_SHA256  reference.apk" | sha256sum --check -
+
+      - name: Decode and collect complete popup call chain
+        run: |
+          apktool d -f reference.apk -o decoded
+          mkdir -p inspect/classes
+          find decoded/smali* -type f \( -iname '*Tap*' -o -iname '*Panel*' -o -iname '*Anim*' -o -iname '*Calendar*' -o -iname '*Notification*' -o -iname '*WeatherBar*' -o -iname '*WeatherSettingsActivity*' -o -iname '*WidgetForecast*' \) -print -exec cp --parents {} inspect/classes/ \; || true
+          grep -RniE 'CalendarTapActivity|OPEN_BREEZY|setOnClickPendingIntent|setOnClickListener|ForecastPanel|condition_text|weatherText|weatherCode|WeatherText|getConditionText|setTextViewText|setText\(' decoded/smali* --include='*.smali' > inspect/popup-call-index.txt || true
+          grep -RniE 'Показывать прогноз на 5 дней|Показать прогноз|show forecast' decoded/smali* decoded/res --include='*.smali' --include='*.xml' > inspect/setting-label-index.txt || true
+          grep -RniE 'CalendarTapActivity|ForecastPanel|OPEN_BREEZY' decoded/AndroidManifest.xml decoded/smali* --include='*.xml' --include='*.smali' > inspect/activity-entry-index.txt || true
+          tar -czf weatherclock-weather-icon-popup-inspection.tar.gz inspect
+
+      - name: Upload inspection results
+        uses: actions/upload-artifact@v4
+        with:
+          name: weatherclock-weather-icon-popup-inspection
+          path: weatherclock-weather-icon-popup-inspection.tar.gz
+          if-no-files-found: error
+          retention-days: 14
