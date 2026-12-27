@@ -38,7 +38,7 @@ jobs:
           echo "$EXPECTED_SHA256  $APK" | sha256sum --check -
 
       - name: Decode reference without touching resources
-        run: apktool d -f reference19/HTC-WeatherClock-breezy-exact-weather-text-safe-unsigned.apk -o decoded
+        run: apktool d -r -f reference19/HTC-WeatherClock-breezy-exact-weather-text-safe-unsigned.apk -o decoded
 
       - name: Capture notification smali before patch
         run: |
