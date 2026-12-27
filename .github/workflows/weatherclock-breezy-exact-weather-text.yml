@@ -32,6 +32,23 @@ jobs:
       - name: Decode without touching original resources
         run: apktool d -r -f reference.apk -o decoded
 
+      - name: Capture exact 4x2 smali before patch
+        run: |
+          mkdir -p diagnostic
+          cp decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali diagnostic/
+          cp decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/BreezyWeather.smali diagnostic/
+          cp decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/WeatherBar.smali diagnostic/
+          grep -n -B 35 -A 35 'WeatherBar;->apply' diagnostic/WeatherClock4x2ViewSingle.smali > diagnostic/call-context.txt || true
+          grep -R -n 'condition_text' decoded/res/layout* decoded/res/layout-* 2>/dev/null > diagnostic/condition-layouts.txt || true
+      - name: Upload exact smali diagnostic
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HTC-WeatherClock-4x2-smali-diagnostic
+          path: diagnostic/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Patch Breezy text storage and post-render override
         run: |
           python3 - <<'PY'
