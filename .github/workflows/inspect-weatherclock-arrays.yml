@@ -1,0 +1,45 @@
+name: Inspect HTC WeatherClock Russian condition arrays
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-weatherclock-arrays.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install apktool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apktool
+
+      - name: Download and verify reference
+        run: |
+          curl --fail --location --retry 3 "https://github.com/egkonovalov/AndroidForge/releases/download/weatherclock-midnight-alarm-v1/HTC-WeatherClock-midnight-alarm-v1-ru-unsigned.apk" -o reference.apk
+          echo "f5f252fef03647c60745735c769dc89433b64e9fac123f6369a804529bd9ef3a  reference.apk" | sha256sum --check -
+
+      - name: Decode resources and collect arrays
+        run: |
+          apktool d -f reference.apk -o decoded
+          find decoded/res -type f \( -name 'arrays.xml' -o -name '*array*.xml' \) -print
+          mkdir -p inspect
+          find decoded/res -type f -path '*values*' -name 'arrays.xml' -exec cp --parents {} inspect/ \;
+          grep -R -n -A100 -B5 'htc_weather_conditions' decoded/res/values* || true
+          tar -czf weatherclock-arrays-inspection.tar.gz -C decoded res/values-ru 2>/dev/null || true
+          tar -czf weatherclock-arrays-inspection.tar.gz -C decoded res/values 2>/dev/null || true
+          find decoded/res -type f -name 'arrays.xml' -print
+
+      - name: Upload arrays inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: weatherclock-arrays-inspection
+          path: |
+            decoded/res/**/arrays.xml
+            weatherclock-arrays-inspection.tar.gz
+          if-no-files-found: error
+          retention-days: 7
