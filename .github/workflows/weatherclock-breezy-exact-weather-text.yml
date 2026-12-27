@@ -40,17 +40,17 @@ jobs:
           needle = '    const-string v8, "curConditionId"\n\n    invoke-virtual {v14, v8, v7}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;\n'
           if s.count(needle) != 1:
               raise SystemExit("Expected curConditionId insertion point not found exactly once")
-          addition = '''    const-string v90, "weatherText"
+          addition = '''    const-string v10, "weatherText"
 
-              const-string v91, ""
+              const-string v11, ""
 
-              invoke-virtual {v4, v90, v91}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+              invoke-virtual {v4, v10, v11}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
-              move-result-object v91
+              move-result-object v11
 
-              const-string v90, "curConditionText"
+              const-string v10, "curConditionText"
 
-              invoke-virtual {v14, v90, v91}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+              invoke-virtual {v14, v10, v11}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
           '''
           s = s.replace(needle, needle + addition, 1)
