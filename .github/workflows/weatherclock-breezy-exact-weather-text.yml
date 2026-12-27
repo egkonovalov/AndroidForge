@@ -84,7 +84,9 @@ jobs:
           row_add = row + """
               const-string v8, "curConditionText"
 
-              invoke-virtual {v14, v8, v92}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+              move-object/from16 v7, v92
+
+              invoke-virtual {v14, v8, v7}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
           """
           if s.count(row) != 1:
               raise SystemExit("Expected unique curConditionId row insertion point")
