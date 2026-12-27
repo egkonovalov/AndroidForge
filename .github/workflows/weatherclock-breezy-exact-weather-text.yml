@@ -129,22 +129,23 @@ jobs:
           s = s.replace(anchor, helper + anchor, 1)
           breezy.write_text(s)
 
-          # Apply only to the confirmed 4x2 single-widget RemoteViews.
-          # WeatherBar.apply is shared by several widget layouts and must remain untouched.
+          # Patch only the final RemoteViews assembly in getAllViews().
+          # Do not touch getTimeViews() or the shared WeatherBar.apply() method.
           view = Path("decoded/smali/com/htc/widget/weatherclock/view/WeatherClock4x2ViewSingle.smali")
           v = view.read_text()
-          call = '''    invoke-static {v1, v0}, Lcom/htc/widget/weatherclock/openmeteo/WeatherBar;->apply(Landroid/content/Context;Landroid/widget/RemoteViews;)V
-
-              return-object v0
-          '''
-          if v.count(call) != 1:
-              raise SystemExit("Could not locate unique 4x2 single-widget getAllViews return point")
-          v = v.replace(call, '''    invoke-static {v1, v0}, Lcom/htc/widget/weatherclock/openmeteo/WeatherBar;->apply(Landroid/content/Context;Landroid/widget/RemoteViews;)V
-
-              invoke-static {v1, v0}, Lcom/htc/widget/weatherclock/openmeteo/BreezyWeather;->applyConditionText(Landroid/content/Context;Landroid/widget/RemoteViews;)V
-
-              return-object v0
-          ''', 1)
+          method_start = v.find(".method public getAllViews(Lcom/htc/widget/weatherclock/util/WidgetData;)Landroid/widget/RemoteViews;")
+          if method_start < 0:
+              raise SystemExit("Could not find exact getAllViews method")
+          method_end = v.find(".end method", method_start)
+          if method_end < 0:
+              raise SystemExit("Could not find end of getAllViews method")
+          method = v[method_start:method_end]
+          call = "    invoke-static {v1, v0}, Lcom/htc/widget/weatherclock/openmeteo/WeatherBar;->apply(Landroid/content/Context;Landroid/widget/RemoteViews;)V"
+          if method.count(call) != 1:
+              raise SystemExit("Expected exactly one WeatherBar.apply call inside getAllViews")
+          addition = call + "\\n\\n    invoke-static {v1, v0}, Lcom/htc/widget/weatherclock/openmeteo/BreezyWeather;->applyConditionText(Landroid/content/Context;Landroid/widget/RemoteViews;)V"
+          method = method.replace(call, addition, 1)
+          v = v[:method_start] + method + v[method_end:]
           view.write_text(v)
 
           print("Stored Breezy current.weatherText and added a guarded post-render RemoteViews override.")
@@ -178,7 +179,7 @@ jobs:
           for needle in curConditionText applyConditionText; do
             unzip -p HTC-WeatherClock-breezy-exact-weather-text-safe-unsigned.apk classes3.dex | strings | grep -q "$needle"
           done
-          unzip -p HTC-WeatherClock-breezy-exact-weather-text-safe-unsigned.apk classes2.dex | strings | grep -q applyConditionText
+          unzip -p HTC-WeatherClock-breezy-exact-weather-text-safe-unsigned.apk classes.dex | strings | grep -q applyConditionText
 
       - name: Upload unsigned APK
         uses: actions/upload-artifact@v4
