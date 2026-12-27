@@ -1,8 +1,9 @@
-name: Build HTC WeatherClock with exact Breezy condition text
+name: Build HTC WeatherClock with safe Breezy condition text override
 
 on:
-  workflow_dispatch:
   push:
+    branches:
+      - weatherclock-exact-text-safe
     paths:
       - ".github/workflows/weatherclock-breezy-exact-weather-text.yml"
 
@@ -27,20 +28,25 @@ jobs:
           curl --fail --location --retry 3 "$APK_URL" -o reference.apk
           echo "$EXPECTED_SHA256  reference.apk" | sha256sum --check -
 
-      - name: Decode reference APK
+      - name: Decode without touching original resources
         run: apktool d -r -f reference.apk -o decoded
 
-      - name: Patch exact Breezy text flow
+      - name: Patch Breezy text storage and post-render override
         run: |
           python3 - <<'PY'
           from pathlib import Path
 
           breezy = Path("decoded/smali_classes3/com/htc/widget/weatherclock/openmeteo/BreezyWeather.smali")
           s = breezy.read_text()
-          needle = '    const-string v8, "curConditionId"\n\n    invoke-virtual {v14, v8, v7}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;\n'
-          if s.count(needle) != 1:
-              raise SystemExit("Expected curConditionId insertion point not found exactly once")
-          addition = '''    const-string v10, "weatherText"
+
+          row_needle = '''    const-string v8, "curConditionId"
+
+              invoke-virtual {v14, v8, v7}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+          '''
+          if s.count(row_needle) != 1:
+              raise SystemExit("Expected unique curConditionId row insertion point")
+
+          row_addition = '''    const-string v10, "weatherText"
 
               const-string v11, ""
 
@@ -53,82 +59,106 @@ jobs:
               invoke-virtual {v14, v10, v11}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
 
           '''
-          s = s.replace(needle, needle + addition, 1)
+          s = s.replace(row_needle, row_needle + row_addition, 1)
 
-          getter = '''.method public static currentConditionText(Landroid/content/Context;)Ljava/lang/String;
-              .locals 2
+          helper = '''.method public static applyConditionText(Landroid/content/Context;Landroid/widget/RemoteViews;)V
+              .locals 5
 
+              if-eqz p0, :breezy_condition_text_return
+              if-eqz p1, :breezy_condition_text_return
+
+          :try_start_breezy_condition_text
               invoke-static {p0}, Lcom/htc/widget/weatherclock/openmeteo/BreezyWeather;->mainRow(Landroid/content/Context;)Lorg/json/JSONObject;
               move-result-object v0
-              if-eqz v0, :breezy_text_missing
+              if-eqz v0, :breezy_condition_text_return
 
               const-string v1, "curConditionText"
-              invoke-virtual {v0, v1}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
-              move-result-object v0
-              return-object v0
+              const-string v2, ""
+              invoke-virtual {v0, v1, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+              move-result-object v3
+              if-eqz v3, :breezy_condition_text_return
 
-          :breezy_text_missing
-              const-string v0, ""
-              return-object v0
+              invoke-virtual {v3}, Ljava/lang/String;->length()I
+              move-result v4
+              if-lez v4, :breezy_condition_text_return
+
+              invoke-virtual {p0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+              move-result-object v0
+              const-string v1, "condition_text"
+              const-string v2, "id"
+              invoke-virtual {p0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+              move-result-object v4
+              invoke-virtual {v0, v1, v2, v4}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+              move-result v0
+              if-lez v0, :breezy_condition_text_return
+
+              invoke-virtual {p1, v0, v3}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
+          :try_end_breezy_condition_text
+              .catch Ljava/lang/Throwable; {:try_start_breezy_condition_text .. :try_end_breezy_condition_text} :breezy_condition_text_catch
+
+          :breezy_condition_text_return
+              return-void
+
+          :breezy_condition_text_catch
+              move-exception v0
+              return-void
           .end method
 
           '''
           anchor = ".method static topAlert(Landroid/content/Context;)Lorg/json/JSONObject;"
           if s.count(anchor) != 1:
-              raise SystemExit("Could not locate BreezyWeather getter insertion point")
-          s = s.replace(anchor, getter + anchor, 1)
+              raise SystemExit("Could not locate unique BreezyWeather helper insertion point")
+          s = s.replace(anchor, helper + anchor, 1)
           breezy.write_text(s)
 
-          weather_base = Path("decoded/smali/com/htc/widget/weatherclock/util/WeatherBase.smali")
-          w = weather_base.read_text()
-          start = w.find("    .line 152" + chr(10))
-          end_marker = "    :cond_0" + chr(10)
-          end = w.find(end_marker, start)
-          if start < 0 or end < 0:
-              raise SystemExit("Expected WeatherBase condition text block not found")
-          end += len(end_marker)
-          new = '''    .line 152
-
-              iget-object v3, p0, Lcom/htc/widget/weatherclock/util/WeatherBase;->mContext:Landroid/content/Context;
-              invoke-static {v3}, Lcom/htc/widget/weatherclock/openmeteo/BreezyWeather;->currentConditionText(Landroid/content/Context;)Ljava/lang/String;
-              move-result-object v3
-              invoke-static {v3}, Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z
-              move-result v4
-              if-nez v4, :breezy_use_htc_text
-              move-object v0, v3
-              goto :breezy_text_ready
-
-          :breezy_use_htc_text
-              iget-object v0, p0, Lcom/htc/widget/weatherclock/util/WeatherBase;->mContext:Landroid/content/Context;
-              invoke-static {v0, v1}, Lcom/htc/lib1/weather/resource/WeatherText;->getConditionText(Landroid/content/Context;I)Ljava/lang/String;
-              move-result-object v0
-              invoke-virtual {p0}, Lcom/htc/widget/weatherclock/util/WeatherBase;->hasCityUpperCase()Z
-              move-result v3
-              if-eqz v3, :breezy_text_ready
-
-              invoke-virtual {p1}, Lcom/htc/widget/weatherclock/util/WidgetData;->isUpperCase()Z
-              move-result v3
-              invoke-static {v3, v0}, Lcom/htc/widget/weatherclock/util/ResUtils;->toUpperCase(ZLjava/lang/String;)Ljava/lang/String;
-              move-result-object v0
-
-          :breezy_text_ready
+          weather_bar = Path("decoded/smali_classes2/com/htc/widget/weatherclock/openmeteo/WeatherBar.smali")
+          w = weather_bar.read_text()
+          call = '''    invoke-static {p0, p1}, Lcom/htc/widget/weatherclock/openmeteo/BreezyWeather;->feelsLikeLabel(Landroid/content/Context;Landroid/widget/RemoteViews;)V
           '''
-          w = w[:start] + new + w[end:]
-          weather_base.write_text(w)
-          print("Patched Breezy current.weatherText -> curConditionText and WeatherBase display.")
+          if w.count(call) != 1:
+              raise SystemExit("Could not locate unique WeatherBar post-render insertion point")
+          w = w.replace(call, call + '''
+              invoke-static {p0, p1}, Lcom/htc/widget/weatherclock/openmeteo/BreezyWeather;->applyConditionText(Landroid/content/Context;Landroid/widget/RemoteViews;)V
+          ''', 1)
+          weather_bar.write_text(w)
+
+          print("Stored Breezy current.weatherText and added a guarded post-render RemoteViews override.")
           PY
 
-      - name: Build unsigned APK
+      - name: Build and align unsigned APK
         run: |
-          apktool b decoded -o HTC-WeatherClock-breezy-exact-weather-text-unsigned.apk
-          zipalign -f 4 HTC-WeatherClock-breezy-exact-weather-text-unsigned.apk aligned.apk
-          mv aligned.apk HTC-WeatherClock-breezy-exact-weather-text-unsigned.apk
-          sha256sum HTC-WeatherClock-breezy-exact-weather-text-unsigned.apk
+          apktool b decoded -o HTC-WeatherClock-breezy-exact-weather-text-safe-unsigned.apk
+          zipalign -f 4 HTC-WeatherClock-breezy-exact-weather-text-safe-unsigned.apk aligned.apk
+          mv aligned.apk HTC-WeatherClock-breezy-exact-weather-text-safe-unsigned.apk
+          unzip -t HTC-WeatherClock-breezy-exact-weather-text-safe-unsigned.apk
+          sha256sum HTC-WeatherClock-breezy-exact-weather-text-safe-unsigned.apk
+
+      - name: Verify resources and manifest are unchanged
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          original = zipfile.ZipFile("reference.apk")
+          rebuilt = zipfile.ZipFile("HTC-WeatherClock-breezy-exact-weather-text-safe-unsigned.apk")
+          ignored = {"classes.dex", "classes2.dex", "classes3.dex"}
+          changed = []
+          for name in original.namelist():
+              if name in ignored or name.startswith("META-INF/"):
+                  continue
+              if name not in rebuilt.namelist() or original.read(name) != rebuilt.read(name):
+                  changed.append(name)
+          if changed:
+              raise SystemExit("Unexpected non-DEX APK changes: " + ", ".join(changed[:30]))
+          print("PASS: all non-DEX APK entries are byte-identical to the reference.")
+          PY
+          for needle in curConditionText applyConditionText; do
+            unzip -p HTC-WeatherClock-breezy-exact-weather-text-safe-unsigned.apk classes3.dex | strings | grep -q "$needle"
+          done
+          unzip -p HTC-WeatherClock-breezy-exact-weather-text-safe-unsigned.apk classes2.dex | strings | grep -q applyConditionText
 
       - name: Upload unsigned APK
         uses: actions/upload-artifact@v4
         with:
-          name: HTC-WeatherClock-breezy-exact-weather-text-unsigned
-          path: HTC-WeatherClock-breezy-exact-weather-text-unsigned.apk
+          name: HTC-WeatherClock-breezy-exact-weather-text-safe-unsigned
+          path: HTC-WeatherClock-breezy-exact-weather-text-safe-unsigned.apk
           if-no-files-found: error
           retention-days: 14
