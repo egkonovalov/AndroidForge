@@ -34,7 +34,7 @@ jobs:
           echo '===== WEATHER DATA CLASS METHODS ====='
           for f in sense4/smali_classes2/io/github/neptaligonzalez7/weather4/{OpenMeteo,Store,Forecast,City,Conditions,WeatherRefreshJob,Locator}.smali; do
             echo "===== $f ====="
-            grep -nE '^\\.class|^\\.super|^\\.field|^\\.method|const-string.*(https?://|weather|forecast|temperature|timezone|latitude|longitude|appid|api)' "$f" || true
+            sed -n '1,240p' "$f"
           done
           echo '===== WEATHER RELATED RESOURCES ====='
           find sense4/res -type f | grep -Ei 'weather|forecast|provider|widget|location|city' | head -n 300 || true
