@@ -1,0 +1,1 @@
+Russian localization resources for Sense4 Weather v0.2.2. Applied by the isolated build workflow; original APK remains unchanged.
