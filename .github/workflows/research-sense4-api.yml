@@ -31,5 +31,10 @@ jobs:
           grep -nE 'package=|versionName|versionCode|targetSdkVersion|uses-sdk|label=' sense4/AndroidManifest.xml || true
           echo '===== TOP LEVEL CLASSES ====='
           find sense4/smali* -type f -name '*.smali' | sed 's#^sense4/##' | head -n 500
+          echo '===== WEATHER DATA CLASS METHODS ====='
+          for f in sense4/smali_classes2/io/github/neptaligonzalez7/weather4/{OpenMeteo,Store,Forecast,City,Conditions,WeatherRefreshJob,Locator}.smali; do
+            echo "===== $f ====="
+            grep -nE '^\\.class|^\\.super|^\\.field|^\\.method|const-string.*(https?://|weather|forecast|temperature|timezone|latitude|longitude|appid|api)' "$f" || true
+          done
           echo '===== WEATHER RELATED RESOURCES ====='
           find sense4/res -type f | grep -Ei 'weather|forecast|provider|widget|location|city' | head -n 300 || true
