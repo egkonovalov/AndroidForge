@@ -9,6 +9,7 @@ on:
       - '.github/workflows/inspect-sense4-weather.yml'
   workflow_dispatch:
 
+# Isolated inspection only; does not modify the uploaded APK.
 permissions:
   contents: read
 
