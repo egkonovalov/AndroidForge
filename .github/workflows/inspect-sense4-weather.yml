@@ -1,0 +1,48 @@
+name: Inspect Sense4 Weather APK for Russian localization
+
+on:
+  push:
+    branches:
+      - sense4-weather-ru-localization
+    paths:
+      - 'input/Sense4-Weather-v0.2.2.apk'
+      - '.github/workflows/inspect-sense4-weather.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download Apktool
+        run: |
+          curl -fL --retry 3 -o apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar
+          java -jar apktool.jar --version
+
+      - name: Decode APK
+        run: |
+          java -Xmx4g -jar apktool.jar d -f input/Sense4-Weather-v0.2.2.apk -o sense4-decoded
+          find sense4-decoded/res -maxdepth 2 -type f -path '*/values*/*' -print | sort > decoded-resource-files.txt
+          grep -RhoE '<string[^>]*name="[^"]+"[^>]*>[^<]*</string>|<item[^>]*>[^<]*</item>' sense4-decoded/res/values* 2>/dev/null > strings-report.txt || true
+          zip -qr sense4-decoded.zip sense4-decoded decoded-resource-files.txt strings-report.txt
+
+      - name: Upload decoded APK project
+        uses: actions/upload-artifact@v4
+        with:
+          name: sense4-weather-v0.2.2-decoded
+          path: |
+            sense4-decoded.zip
+            strings-report.txt
+            decoded-resource-files.txt
+          retention-days: 7
