@@ -1,4 +1,4 @@
-name: Inspect Sense4 Weather APK for Russian localization
+name: Build Russian Sense4 Weather APK
 
 on:
   push:
@@ -7,14 +7,14 @@ on:
     paths:
       - 'input/Sense4-Weather-v0.2.2.apk'
       - '.github/workflows/inspect-sense4-weather.yml'
+      - '.github/patches/sense4-weather/**'
   workflow_dispatch:
 
-# Isolated inspection only; does not modify the uploaded APK.
 permissions:
   contents: read
 
 jobs:
-  decode:
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -31,19 +31,36 @@ jobs:
           curl -fL --retry 3 -o apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar
           java -jar apktool.jar --version
 
-      - name: Decode APK
+      - name: Decode original APK
         run: |
           java -Xmx4g -jar apktool.jar d -f input/Sense4-Weather-v0.2.2.apk -o sense4-decoded
-          find sense4-decoded/res -maxdepth 2 -type f -path '*/values*/*' -print | sort > decoded-resource-files.txt
-          grep -RhoE '<string[^>]*name="[^"]+"[^>]*>[^<]*</string>|<item[^>]*>[^<]*</item>' sense4-decoded/res/values* 2>/dev/null > strings-report.txt || true
-          zip -qr sense4-decoded.zip sense4-decoded decoded-resource-files.txt strings-report.txt
 
-      - name: Upload decoded APK project
+      - name: Apply Russian resources
+        run: |
+          mkdir -p sense4-decoded/res/values-ru
+          cp .github/patches/sense4-weather/values-ru/*.xml sense4-decoded/res/values-ru/
+          echo "Russian resource files:"
+          ls -l sense4-decoded/res/values-ru
+          grep -Rho '<string name=' sense4-decoded/res/values-ru/strings.xml | wc -l
+
+      - name: Rebuild APK
+        run: |
+          java -Xmx4g -jar apktool.jar b sense4-decoded -o Sense4-Weather-v0.2.2-ru-unsigned.apk
+
+      - name: Align and sign APK
+        run: |
+          BT_DIR="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          test -x "$BT_DIR/zipalign"
+          test -x "$BT_DIR/apksigner"
+          "$BT_DIR/zipalign" -f -p 4 Sense4-Weather-v0.2.2-ru-unsigned.apk Sense4-Weather-v0.2.2-ru-aligned.apk
+          keytool -genkeypair -v -keystore sense4-debug.keystore -storepass android -keypass android -alias sense4debug -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Sense4 Weather RU, OU=Localization, O=Community, L=Kyiv, S=Kyiv, C=UA"
+          "$BT_DIR/apksigner" sign --ks sense4-debug.keystore --ks-pass pass:android --key-pass pass:android --out Sense4-Weather-v0.2.2-ru.apk Sense4-Weather-v0.2.2-ru-aligned.apk
+          "$BT_DIR/apksigner" verify --verbose --print-certs Sense4-Weather-v0.2.2-ru.apk
+          sha256sum Sense4-Weather-v0.2.2-ru.apk
+
+      - name: Upload Russian APK
         uses: actions/upload-artifact@v4
         with:
-          name: sense4-weather-v0.2.2-decoded
-          path: |
-            sense4-decoded.zip
-            strings-report.txt
-            decoded-resource-files.txt
-          retention-days: 7
+          name: Sense4-Weather-v0.2.2-RU
+          path: Sense4-Weather-v0.2.2-ru.apk
+          retention-days: 14
