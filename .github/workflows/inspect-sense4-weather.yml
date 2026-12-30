@@ -45,7 +45,7 @@ jobs:
 
       - name: Compile read-only HTC compatibility provider
         run: |
-          mkdir -p /tmp/sense4-provider/src/io/github/neptaligonzalez7/weather4 /tmp/sense4-provider/classes
+          mkdir -p /tmp/sense4-provider/src/io/github/neptaligonzalez7/weather4 /tmp/sense4-provider/classes /tmp/sense4-provider/dex
           cp .github/patches/sense4-weather/Sense4WeatherProvider.java /tmp/sense4-provider/src/io/github/neptaligonzalez7/weather4/
           ANDROID_JAR="$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -1)"
           BT_DIR="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
