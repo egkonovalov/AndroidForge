@@ -51,11 +51,7 @@ public final class Sense4WeatherProvider extends ContentProvider {
             JSONArray cities = new JSONArray(getContext()
                 .getSharedPreferences("weather", Context.MODE_PRIVATE)
                 .getString("cities", "[]"));
-            int limit = 50;
-            try { limit = Integer.parseInt(getContext().getContentResolver()
-                .query(Uri.parse("content://settings/system"), null, null, null, null) == null
-                ? "50" : "50"); } catch (Exception ignored) {}
-            for (int i = 0; i < cities.length() && i < limit; i++) {
+            for (int i = 0; i < cities.length() && i < 50; i++) {
                 JSONObject c = cities.optJSONObject(i);
                 if (c == null) continue;
                 double lat = c.optDouble("lat", Double.NaN);
@@ -128,7 +124,7 @@ public final class Sense4WeatherProvider extends ContentProvider {
         for (String p : patterns) try {
             SimpleDateFormat f = new SimpleDateFormat(p, Locale.US);
             f.setTimeZone(TimeZone.getDefault());
-            Date d=f.parse(iso); if (d!=null) return d.getTime()/1000L;
+            Date d=f.parse(iso); if (d!=null) return d.getTime();
         } catch (Exception ignored) {}
         return 0L;
     }
@@ -155,8 +151,11 @@ public final class Sense4WeatherProvider extends ContentProvider {
         double temp=c.optDouble("temperature_2m", Double.NaN);
         double feels=c.optDouble("apparent_temperature", temp);
         current.put("weatherCode", code(c.optInt("weather_code", 0)));
-        current.put("temperature", temp);
-        current.put("sourceFeelsLike", feels);
+        JSONObject currentTemp = new JSONObject();
+        currentTemp.put("temperature", temp);
+        currentTemp.put("sourceFeelsLike", feels);
+        currentTemp.put("computedApparent", feels);
+        current.put("temperature", currentTemp);
         current.put("relativeHumidity", c.optInt("relative_humidity_2m", -1));
         current.put("windSpeed", c.optDouble("wind_speed_10m", Double.NaN));
         current.put("windDirection", c.optInt("wind_direction_10m", 0));
@@ -176,8 +175,13 @@ public final class Sense4WeatherProvider extends ContentProvider {
                 JSONObject x=new JSONObject();
                 x.put("date", epoch(times.optString(i)));
                 x.put("weatherCode", code(codes==null?0:codes.optInt(i,0)));
-                if(temps!=null && i<temps.length()) x.put("temperature",temps.optDouble(i));
-                if(apparent!=null && i<apparent.length()) x.put("sourceFeelsLike",apparent.optDouble(i));
+                JSONObject ht = new JSONObject();
+                if(temps!=null && i<temps.length()) ht.put("temperature",temps.optDouble(i));
+                if(apparent!=null && i<apparent.length()) {
+                    ht.put("sourceFeelsLike",apparent.optDouble(i));
+                    ht.put("computedApparent",apparent.optDouble(i));
+                }
+                x.put("temperature", ht);
                 if(rain!=null && i<rain.length()) x.put("precipitationProbability",rain.optInt(i));
                 if(daylight!=null && i<daylight.length()) x.put("isDaylight",daylight.optInt(i,1)==1);
                 hours.put(x);
@@ -198,13 +202,17 @@ public final class Sense4WeatherProvider extends ContentProvider {
                 int wmo=codes==null?0:codes.optInt(i,0);
                 day.put("date",epoch(dates.optString(i)));
                 day.put("weatherCode",code(wmo));
-                day.put("highTempC",max==null?JSONObject.NULL:max.opt(i));
-                day.put("lowTempC",min==null?JSONObject.NULL:min.opt(i));
                 day.put("precipitationProbability",rain==null?JSONObject.NULL:rain.opt(i));
                 day.put("sunrise",sunrise==null?JSONObject.NULL:sunrise.opt(i));
                 day.put("sunset",sunset==null?JSONObject.NULL:sunset.opt(i));
                 JSONObject dayPart=new JSONObject(); dayPart.put("weatherCode",code(wmo));
+                JSONObject dayTemp=new JSONObject();
+                if(max!=null && i<max.length()) dayTemp.put("temperature",max.optDouble(i));
+                dayPart.put("temperature",dayTemp);
                 JSONObject nightPart=new JSONObject(); nightPart.put("weatherCode",code(wmo));
+                JSONObject nightTemp=new JSONObject();
+                if(min!=null && i<min.length()) nightTemp.put("temperature",min.optDouble(i));
+                nightPart.put("temperature",nightTemp);
                 day.put("day",dayPart); day.put("night",nightPart);
                 days.put(day);
             }
