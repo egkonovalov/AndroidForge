@@ -90,11 +90,11 @@ jobs:
           BT_DIR="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
           test -x "$BT_DIR/zipalign"
           test -x "$BT_DIR/apksigner"
-          "$BT_DIR/zipalign" -f -p 4 Sense4-Weather-v0.2.2-ru-unsigned.apk Sense4-Weather-v0.2.2-Sense4-test-aligned.apk
+          "$BT_DIR/zipalign" -f -p 4 Sense4-Weather-v0.2.2-Sense4-test-unsigned.apk Sense4-Weather-v0.2.2-Sense4-test-aligned.apk
           keytool -genkeypair -v -keystore sense4-debug.keystore -storepass android -keypass android -alias sense4debug -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Sense4 Weather RU, OU=Localization, O=Community, L=Kyiv, S=Kyiv, C=UA"
-          "$BT_DIR/apksigner" sign --ks sense4-debug.keystore --ks-pass pass:android --key-pass pass:android --out Sense4-Weather-v0.2.2-Sense4-test.apk Sense4-Weather-v0.2.2-ru-aligned.apk
+          "$BT_DIR/apksigner" sign --ks sense4-debug.keystore --ks-pass pass:android --key-pass pass:android --out Sense4-Weather-v0.2.2-Sense4-test.apk Sense4-Weather-v0.2.2-Sense4-test-aligned.apk
           "$BT_DIR/apksigner" verify --verbose --print-certs Sense4-Weather-v0.2.2-ru.apk
-          sha256sum Sense4-Weather-v0.2.2-ru.apk
+          sha256sum Sense4-Weather-v0.2.2-Sense4-test.apk
 
       - name: Upload Russian APK
         uses: actions/upload-artifact@v4
