@@ -43,6 +43,12 @@ jobs:
           ls -l sense4-decoded/res/values-ru
           grep -Rho '<string name=' sense4-decoded/res/values-ru/strings.xml | wc -l
 
+      - name: Connect Sense4 cache updates to HTC widget
+        run: |
+          python3 .github/patches/sense4-weather/patch_sense4_runtime.py sense4-decoded
+          grep -q 'Sense4WeatherProvider;->notifyWeatherUpdated' sense4-decoded/smali_classes2/io/github/neptaligonzalez7/weather4/Store.smali
+          grep -q 'Store;->cities()Ljava/util/List;' sense4-decoded/smali_classes2/io/github/neptaligonzalez7/weather4/WeatherRefreshJob.smali
+
       - name: Compile read-only HTC compatibility provider
         run: |
           mkdir -p /tmp/sense4-provider/src/io/github/neptaligonzalez7/weather4 /tmp/sense4-provider/classes /tmp/sense4-provider/dex
