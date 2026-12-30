@@ -68,6 +68,9 @@ jobs:
           A='{http://schemas.android.com/apk/res/android}'
           tree=ET.parse(p); root=tree.getroot()
           root.set('package','io.github.neptaligonzalez7.weather4.sense4test')
+          app=root.find('application')
+          if app is None: raise SystemExit('manifest application node missing')
+          app.set(A+'label','Sense4 Weather Test')
           permission='io.github.neptaligonzalez7.weather4.sense4test.permission.READ_WEATHER'
           authority='io.github.neptaligonzalez7.weather4.sense4test.provider.weather'
           if not any(x.tag=='permission' and x.get(A+'name')==permission for x in root):
