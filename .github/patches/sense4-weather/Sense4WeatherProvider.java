@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
+import android.os.Binder;
 import android.util.Log;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -53,11 +54,28 @@ public final class Sense4WeatherProvider extends ContentProvider {
     @Override public Cursor query(Uri uri, String[] projection, String selection,
                                   String[] selectionArgs, String sortOrder) {
         if (uri == null) return null;
+        if (!isAllowedCaller()) {
+            Log.w(TAG, "Rejected provider caller " + getCallingPackage());
+            throw new SecurityException("Sense4 weather data is reserved for the HTC test widget");
+        }
         ensureRefreshJobs(getContext());
         String path = uri.getLastPathSegment();
         if ("locations".equals(path)) return locations();
         if ("weather".equals(path)) return weather(selection, selectionArgs);
         return null;
+    }
+
+    private boolean isAllowedCaller() {
+        String caller = getCallingPackage();
+        if (caller != null) return HTC_TEST_PACKAGE.equals(caller);
+        Context context = getContext();
+        if (context == null) return false;
+        String[] packages = context.getPackageManager().getPackagesForUid(Binder.getCallingUid());
+        if (packages == null) return false;
+        for (String name : packages) {
+            if (HTC_TEST_PACKAGE.equals(name)) return true;
+        }
+        return false;
     }
 
     /** Called by Sense4 after a city list or forecast cache has changed. */
