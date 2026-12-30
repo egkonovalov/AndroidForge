@@ -15,8 +15,8 @@ if cache_method.count("    goto :goto_1") != 1:
     raise SystemExit("Expected one successful Store.cache return path")
 cache_method = cache_method.replace(
     "    goto :goto_1",
-    "    iget-object v1, p0, Lio/github/neptaligonzalez7/weather4/Store;->context:Landroid/content/Context;\\n"
-    "    invoke-static {v1}, Lio/github/neptaligonzalez7/weather4/Sense4WeatherProvider;->notifyWeatherUpdated(Landroid/content/Context;)V\\n"
+    "    iget-object v1, p0, Lio/github/neptaligonzalez7/weather4/Store;->context:Landroid/content/Context;\n"
+    "    invoke-static {v1}, Lio/github/neptaligonzalez7/weather4/Sense4WeatherProvider;->notifyWeatherUpdated(Landroid/content/Context;)V\n"
     "    goto :goto_1",
     1)
 s = s[:cache_start] + cache_method + s[cache_end:]
