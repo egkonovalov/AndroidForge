@@ -77,7 +77,7 @@ public final class Sense4WeatherProvider extends ContentProvider {
         try {
             JobScheduler scheduler = context.getSystemService(JobScheduler.class);
             if (scheduler == null) return;
-            ComponentName service = new ComponentName(context, WeatherRefreshJob.class);
+            ComponentName service = new ComponentName(context, "io.github.neptaligonzalez7.weather4.WeatherRefreshJob");
 
             if (scheduler.getPendingJob(PERIODIC_JOB_ID) == null) {
                 JobInfo periodic = new JobInfo.Builder(PERIODIC_JOB_ID, service)
