@@ -8,15 +8,18 @@ store = root / f"smali_classes2/{base}/Store.smali"
 job = root / f"smali_classes2/{base}/WeatherRefreshJob.smali"
 
 s = store.read_text()
-cache_needle = '''    .end local v0, "out":Ljava/io/FileOutputStream;
-    goto :goto_1'''
-cache_repl = '''    .end local v0, "out":Ljava/io/FileOutputStream;
-    iget-object v1, p0, Lio/github/neptaligonzalez7/weather4/Store;->context:Landroid/content/Context;
-    invoke-static {v1}, Lio/github/neptaligonzalez7/weather4/Sense4WeatherProvider;->notifyWeatherUpdated(Landroid/content/Context;)V
-    goto :goto_1'''
-if s.count(cache_needle) != 1:
-    raise SystemExit(f"Expected one successful Store.cache insertion point, found {s.count(cache_needle)}")
-s = s.replace(cache_needle, cache_repl)
+cache_start = s.index(".method cache(")
+cache_end = s.index(".end method", cache_start)
+cache_method = s[cache_start:cache_end]
+if cache_method.count("    goto :goto_1") != 1:
+    raise SystemExit("Expected one successful Store.cache return path")
+cache_method = cache_method.replace(
+    "    goto :goto_1",
+    "    iget-object v1, p0, Lio/github/neptaligonzalez7/weather4/Store;->context:Landroid/content/Context;\\n"
+    "    invoke-static {v1}, Lio/github/neptaligonzalez7/weather4/Sense4WeatherProvider;->notifyWeatherUpdated(Landroid/content/Context;)V\\n"
+    "    goto :goto_1",
+    1)
+s = s[:cache_start] + cache_method + s[cache_end:]
 
 save_needle = '''    invoke-interface {v1}, Landroid/content/SharedPreferences$Editor;->apply()V
 
