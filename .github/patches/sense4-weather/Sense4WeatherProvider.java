@@ -241,8 +241,9 @@ public final class Sense4WeatherProvider extends ContentProvider {
         if (wmo == 1 || wmo == 2) return "partly_cloudy";
         if (wmo == 3) return "cloudy";
         if (wmo == 45 || wmo == 48) return "fog";
-        if (wmo == 51 || wmo == 53 || wmo == 55 || wmo == 56 || wmo == 57) return "drizzle";
-        if (wmo == 61 || wmo == 63 || wmo == 65 || wmo == 66 || wmo == 67) return "rain";
+        if (wmo == 51 || wmo == 53 || wmo == 55) return "rain";
+        if (wmo == 56 || wmo == 57 || wmo == 66 || wmo == 67) return "sleet";
+        if (wmo == 61 || wmo == 63 || wmo == 65) return "rain";
         if (wmo == 71 || wmo == 73 || wmo == 75 || wmo == 77) return "snow";
         if (wmo == 80 || wmo == 81 || wmo == 82) return "rain";
         if (wmo == 85 || wmo == 86) return "snow";
