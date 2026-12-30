@@ -33,7 +33,7 @@ import java.util.zip.GZIPOutputStream;
 public final class Sense4WeatherProvider extends ContentProvider {
     public static final String AUTHORITY = "io.github.neptaligonzalez7.weather4.sense4test.provider.weather";
     private static final String TAG = "Sense4WeatherProvider";
-    private static final String HTC_UPDATE_ACTION = "org.breezyweather.ACTION_UPDATE_NOTIFIER";
+    private static final String HTC_UPDATE_ACTION = "com.htc.widget.weatherclock.sense4test.ACTION_WEATHER_UPDATED";
     private static final String HTC_TEST_PACKAGE = "com.htc.widget.weatherclock.sense4test";
     private static final long FRESH_MS = 20L * 60L * 1000L;
     private static final long PERIODIC_MS = 60L * 60L * 1000L;
