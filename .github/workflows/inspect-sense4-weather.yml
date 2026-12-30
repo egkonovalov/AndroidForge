@@ -80,10 +80,9 @@ jobs:
       - name: Rebuild APK with provider DEX
         run: |
           java -Xmx4g -jar apktool.jar b sense4-decoded -o Sense4-Weather-v0.2.2-ru-unsigned.apk
-          zip -q Sense4-Weather-v0.2.2-ru-unsigned.apk /tmp/sense4-provider/dex/classes.dex
           mv /tmp/sense4-provider/dex/classes.dex /tmp/sense4-provider/dex/classes3.dex
-          zip -q Sense4-Weather-v0.2.2-ru-unsigned.apk /tmp/sense4-provider/dex/classes3.dex
-          unzip -l Sense4-Weather-v0.2.2-ru-unsigned.apk | grep -E 'classes(2|3)?\\.dex'
+          (cd /tmp/sense4-provider/dex && zip -q "$GITHUB_WORKSPACE/Sense4-Weather-v0.2.2-ru-unsigned.apk" classes3.dex)
+          unzip -l Sense4-Weather-v0.2.2-ru-unsigned.apk | grep -E 'classes(2|3)?\.dex'
 
       - name: Align and sign APK
         run: |
